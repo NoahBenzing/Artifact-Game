@@ -1,175 +1,170 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>NOAH — Northern Oklahoma Arrowhead Hunting</title>
-  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/main.css"/>
 </head>
 <body>
 
-  <!-- ── LOADING SCREEN ── -->
-  <div id="screen-loading" class="screen active">
-    <div class="loading-inner">
-      <div class="logo-mark">◈</div>
-      <h1>N O A H</h1>
-      <p class="subtitle">Northern Oklahoma Arrowhead Hunting</p>
-      <div class="loading-bar-track"><div id="loading-bar" class="loading-bar"></div></div>
-      <p id="loading-status" class="loading-status">Initializing terrain…</p>
-    </div>
+<!-- ══ LOADING ═══════════════════════════════════════════════════════════════ -->
+<div id="screen-loading" class="screen active">
+  <div id="loading-glow"></div>
+  <div class="loading-inner">
+    <div class="loading-mark">Surface Survey · Northern Oklahoma</div>
+    <h1 class="loading-title">N<em>OAH</em></h1>
+    <p class="loading-sub">Northern Oklahoma Arrowhead Hunting</p>
+    <div class="loading-bar-track"><div id="loading-bar" class="loading-bar"></div></div>
+    <p id="loading-status" class="loading-status">Initializing…</p>
   </div>
+</div>
 
-  <!-- ── MAIN MENU ── -->
-  <div id="screen-menu" class="screen">
-    <div class="menu-inner">
-      <div class="logo-mark large">◈</div>
-      <h1>N O A H</h1>
-      <p class="subtitle">Northern Oklahoma Arrowhead Hunting</p>
-      <nav class="menu-nav">
-        <button class="menu-btn primary" data-action="new-survey">Begin New Survey</button>
-        <button class="menu-btn" data-action="open-catalog">Field Catalog</button>
-        <button class="menu-btn" data-action="open-reference">Reference Library</button>
-        <button class="menu-btn" data-action="open-settings">Settings</button>
-      </nav>
-      <p class="legal-note">
-        Surface survey only. No digging. Respect tribal sovereignty and all applicable laws.<br>
-        This simulation supports responsible, non-invasive archaeology education.
-      </p>
-    </div>
+<!-- ══ MENU ══════════════════════════════════════════════════════════════════ -->
+<div id="screen-menu" class="screen">
+  <canvas id="menu-bg-canvas"></canvas>
+  <div id="menu-vignette"></div>
+  <div class="menu-inner">
+    <p class="menu-eyebrow">Arkansas River · Kay County · Northern Oklahoma</p>
+    <h1 class="menu-title">N<em>OAH</em></h1>
+    <div class="menu-rule"></div>
+    <p class="menu-tagline">Walk the river terraces. Read the gravel bars.<br>Document what the earth reveals.</p>
+    <nav class="menu-nav">
+      <button class="menu-btn primary" data-action="new-survey">Begin Survey</button>
+      <button class="menu-btn" data-action="open-catalog">Field Catalog</button>
+      <button class="menu-btn" data-action="open-reference">Reference Library</button>
+    </nav>
+    <p class="menu-legal">
+      Surface survey only · No digging · No collecting · Leave everything in place<br>
+      Respect tribal sovereignty and all applicable federal and state law
+    </p>
   </div>
+</div>
 
-  <!-- ── GAME CANVAS ── -->
-  <div id="screen-game" class="screen">
-    <canvas id="game-canvas"></canvas>
+<!-- ══ GAME ══════════════════════════════════════════════════════════════════ -->
+<div id="screen-game" class="screen">
+  <canvas id="game-canvas"></canvas>
 
-    <!-- HUD -->
-    <div id="hud">
+  <!-- HUD -->
+  <div id="hud">
+    <div>
       <div id="hud-top">
-        <div class="hud-cell" id="hud-location">
-          <span class="hud-label">GPS</span>
-          <span id="hud-coords">36.7°N 97.1°W</span>
+        <div class="hud-cell">
+          <span class="hud-label">GPS Position</span>
+          <span class="hud-value" id="hud-coords">36.7231°N 97.0842°W</span>
         </div>
-        <div class="hud-cell" id="hud-time">
-          <span class="hud-label">Time</span>
-          <span id="hud-clock">07:42</span>
+        <div class="hud-cell">
+          <span class="hud-label">Local Time</span>
+          <span class="hud-value bright" id="hud-clock">07:22 AM</span>
         </div>
-        <div class="hud-cell" id="hud-weather">
-          <span class="hud-label">Conditions</span>
-          <span id="hud-conditions">Clear · Low Angle Light</span>
-        </div>
-        <div class="hud-cell" id="hud-grid">
+        <div class="hud-cell">
           <span class="hud-label">Grid Cell</span>
-          <span id="hud-grid-id">A-04</span>
+          <span class="hud-value" id="hud-grid-id">A-01</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">Terrain</span>
+          <span class="hud-value" id="hud-terrain">—</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">Cataloged</span>
+          <span class="hud-value bright" id="hud-count">0</span>
         </div>
       </div>
-
-      <div id="hud-bottom">
-        <div id="tool-tray">
-          <button class="tool-btn active" data-tool="scan" title="Scan (S)">👁</button>
-          <button class="tool-btn" data-tool="lens" title="Hand Lens (L)">🔍</button>
-          <button class="tool-btn" data-tool="notebook" title="Field Notebook (N)">📓</button>
-          <button class="tool-btn" data-tool="camera" title="Camera (C)">📷</button>
-          <button class="tool-btn" data-tool="gps" title="Mark GPS (G)">📍</button>
-        </div>
-        <div id="skill-bar">
-          <div class="skill-item">
-            <span class="skill-label">Survey</span>
-            <div class="skill-track"><div class="skill-fill" id="skill-survey" style="width:12%"></div></div>
-          </div>
-          <div class="skill-item">
-            <span class="skill-label">ID</span>
-            <div class="skill-track"><div class="skill-fill" id="skill-id" style="width:0%"></div></div>
-          </div>
-          <div class="skill-item">
-            <span class="skill-label">Geology</span>
-            <div class="skill-track"><div class="skill-fill" id="skill-geo" style="width:0%"></div></div>
-          </div>
-        </div>
+      <div id="hud-cond-bar">
+        <div class="cond-tag"><div class="cond-dot" id="cond-light-dot"></div><span id="cond-light">—</span></div>
+        <div class="cond-tag"><div class="cond-dot" id="cond-surf-dot"></div><span id="cond-surf">—</span></div>
+        <div class="cond-tag"><div class="cond-dot" id="cond-veg-dot"></div><span id="cond-veg">—</span></div>
       </div>
     </div>
 
-    <!-- FIND POPUP -->
-    <div id="find-popup" class="panel hidden">
-      <div class="panel-header">
-        <span class="panel-icon">◈</span>
-        <span id="find-popup-title">Possible Find</span>
-        <button class="panel-close" data-close="find-popup">×</button>
+    <div id="hud-bottom">
+      <div id="tool-tray">
+        <button class="tool-btn active" data-tool="scan"><span class="tool-icon">👁</span>Scan</button>
+        <button class="tool-btn" data-tool="lens"><span class="tool-icon">🔍</span>Lens</button>
+        <button class="tool-btn" data-tool="notebook"><span class="tool-icon">📓</span>Notes</button>
+        <button class="tool-btn" data-tool="camera"><span class="tool-icon">📷</span>Photo</button>
+        <button class="tool-btn" data-tool="gps"><span class="tool-icon">📍</span>GPS</button>
       </div>
-      <div id="find-popup-body">
-        <div id="find-image-placeholder" class="find-image"></div>
-        <div class="find-meta">
-          <div class="meta-row"><span class="meta-key">Visibility Cue</span><span id="meta-cue" class="meta-val">—</span></div>
-          <div class="meta-row"><span class="meta-key">Material</span><span id="meta-material" class="meta-val">—</span></div>
-          <div class="meta-row"><span class="meta-key">Size est.</span><span id="meta-size" class="meta-val">—</span></div>
-          <div class="meta-row"><span class="meta-key">Context</span><span id="meta-context" class="meta-val">—</span></div>
+      <div id="skill-bar">
+        <div class="skill-row">
+          <span class="skill-name">Survey</span>
+          <div class="skill-track"><div class="skill-fill" id="skill-survey" style="width:12%"></div></div>
         </div>
-        <div id="id-assistant" class="id-panel">
-          <p class="id-label">Identification Assistant</p>
-          <div id="id-suggestions"></div>
+        <div class="skill-row">
+          <span class="skill-name">ID</span>
+          <div class="skill-track"><div class="skill-fill" id="skill-id" style="width:0%"></div></div>
         </div>
-        <div class="find-actions">
-          <button class="action-btn primary" data-action="catalog-find">Catalog Find</button>
-          <button class="action-btn" data-action="photograph-find">Photograph</button>
-          <button class="action-btn secondary" data-action="pass-find">Leave In Place</button>
+        <div class="skill-row">
+          <span class="skill-name">Geology</span>
+          <div class="skill-track"><div class="skill-fill" id="skill-geo" style="width:0%"></div></div>
         </div>
       </div>
     </div>
+  </div>
 
-    <!-- CATALOG FORM -->
-    <div id="catalog-form" class="panel large hidden">
-      <div class="panel-header">
-        <span class="panel-icon">📓</span>
-        <span>New Catalog Entry</span>
-        <button class="panel-close" data-close="catalog-form">×</button>
+  <!-- Wildlife Ticker -->
+  <div id="wildlife-ticker">
+    <span id="wl-icon">🦌</span>
+    <div id="wl-text"><strong>Wildlife</strong>—</div>
+  </div>
+
+  <!-- Find Popup -->
+  <div id="find-popup">
+    <div class="fp-header">
+      <div class="fp-badge" id="fp-badge">◈</div>
+      <div>
+        <div class="fp-eyebrow">Possible Surface Find</div>
+        <div class="fp-title" id="fp-title">Investigating…</div>
       </div>
-      <form id="catalog-form-inner">
-        <div class="form-grid">
-          <label>Find ID <input type="text" id="cf-id" readonly /></label>
-          <label>Date/Time <input type="text" id="cf-datetime" readonly /></label>
-          <label>GPS Lat <input type="number" id="cf-lat" step="0.0001" /></label>
-          <label>GPS Lon <input type="number" id="cf-lon" step="0.0001" /></label>
-          <label>Grid Cell <input type="text" id="cf-grid" /></label>
-          <label>Typology <input type="text" id="cf-typology" placeholder="e.g. Dalton, Scallorn…" /></label>
-          <label>Material <select id="cf-material">
-            <option>Kay County chert</option>
-            <option>Ogallala chert</option>
-            <option>Florence A chert</option>
-            <option>Novaculite</option>
-            <option>Quartzite</option>
-            <option>Unknown chert</option>
-            <option>Other</option>
-          </select></label>
-          <label>Condition <select id="cf-condition">
-            <option>Complete</option>
-            <option>Proximal fragment</option>
-            <option>Medial fragment</option>
-            <option>Distal fragment</option>
-            <option>Broken base</option>
-            <option>Debitage — primary flake</option>
-            <option>Debitage — secondary flake</option>
-            <option>Debitage — tertiary flake</option>
-            <option>Preform</option>
-            <option>Core</option>
-          </select></label>
-          <label>Length (mm) <input type="number" id="cf-length" step="0.1" /></label>
-          <label>Width (mm) <input type="number" id="cf-width" step="0.1" /></label>
-          <label>Thickness (mm) <input type="number" id="cf-thickness" step="0.1" /></label>
-          <label>Cortex % <input type="number" id="cf-cortex" min="0" max="100" step="5" /></label>
-          <label>Patina <select id="cf-patina">
-            <option>None</option>
-            <option>Light chalky</option>
-            <option>Heavy chalky white</option>
-            <option>River polish</option>
-            <option>Differential (one face)</option>
-            <option>Heat-altered (reddish)</option>
-          </select></label>
-          <label class="full-width">Site Description
-            <textarea id="cf-site" rows="2" placeholder="Gravel bar, terrace, plowed field, cutbank…"></textarea>
-          </label>
-          <label class="full-width">Field Notes
-            <textarea id="cf-notes" rows="3" placeholder="Associated materials, stratigraphic context, visibility cues…"></textarea>
-          </label>
-          <label>Cultural Attribution <select id="cf-culture">
+      <button class="fp-close" data-close="find-popup">×</button>
+    </div>
+    <div class="fp-visual">
+      <div class="fp-glyph" id="fp-glyph">🪨</div>
+      <div class="fp-cue" id="fp-cue">—</div>
+    </div>
+    <div class="fp-meta">
+      <div class="fp-row"><span class="fp-k">Material</span><span class="fp-v" id="fp-material">—</span></div>
+      <div class="fp-row"><span class="fp-k">Est. Size</span><span class="fp-v" id="fp-size">—</span></div>
+      <div class="fp-row"><span class="fp-k">Context</span><span class="fp-v" id="fp-context">—</span></div>
+      <div class="fp-row"><span class="fp-k">Patina</span><span class="fp-v" id="fp-patina">—</span></div>
+    </div>
+    <div class="id-wrap">
+      <div class="id-head">Identification Assistant</div>
+      <div class="id-body" id="id-suggestions"></div>
+    </div>
+    <div class="fp-actions">
+      <button class="act primary" data-action="catalog-find">Catalog</button>
+      <button class="act sec" data-action="photograph-find">Photo</button>
+      <button class="act ghost" data-action="pass-find">Leave</button>
+    </div>
+  </div>
+
+  <!-- Catalog Form -->
+  <div id="catalog-form">
+    <div class="panel-hdr">
+      <div>
+        <div class="panel-hdr-title">New Catalog Entry</div>
+        <div class="panel-hdr-sub">Field Documentation · NOAH Survey System</div>
+      </div>
+      <button class="panel-x" data-close="catalog-form">×</button>
+    </div>
+    <div class="form-scroll">
+      <div class="fsec">
+        <div class="fsec-label">Provenience</div>
+        <div class="fgrid">
+          <div class="ff"><label>Find ID</label><input class="field-input" id="cf-id" readonly/></div>
+          <div class="ff"><label>Date / Time</label><input class="field-input" id="cf-datetime" readonly/></div>
+          <div class="ff"><label>GPS Latitude</label><input class="field-input" id="cf-lat" type="number" step="0.0001"/></div>
+          <div class="ff"><label>GPS Longitude</label><input class="field-input" id="cf-lon" type="number" step="0.0001"/></div>
+          <div class="ff"><label>Grid Cell</label><input class="field-input" id="cf-grid"/></div>
+          <div class="ff full"><label>Site Description</label><textarea class="field-textarea" id="cf-site" placeholder="Gravel bar, terrace, plowed field, cutbank…"></textarea></div>
+        </div>
+      </div>
+      <div class="fsec">
+        <div class="fsec-label">Typology & Attribution</div>
+        <div class="fgrid">
+          <div class="ff"><label>Typology</label><input class="field-input" id="cf-typology" placeholder="e.g. Dalton, Scallorn…"/></div>
+          <div class="ff"><label>Cultural Attribution</label><select class="field-select" id="cf-culture">
             <option>Unknown</option>
             <option>Paleoindian (13,000–8,000 BP)</option>
             <option>Early Archaic (8,000–5,000 BP)</option>
@@ -177,69 +172,106 @@
             <option>Late Archaic (3,000–2,000 BP)</option>
             <option>Woodland (2,000–1,000 BP)</option>
             <option>Plains Village / Late Prehistoric (1,000–500 BP)</option>
-          </select></label>
-          <label>Photographed <select id="cf-photo">
-            <option>Yes — with scale</option>
-            <option>Yes — without scale</option>
-            <option>No</option>
-          </select></label>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="action-btn primary" data-action="submit-catalog">Submit to Catalog</button>
-          <button type="button" class="action-btn secondary" data-action="cancel-catalog">Cancel</button>
-        </div>
-      </form>
-    </div>
-
-    <!-- FIELD NOTEBOOK (quick notes) -->
-    <div id="field-notebook" class="panel hidden">
-      <div class="panel-header">
-        <span class="panel-icon">📓</span>
-        <span>Field Notebook</span>
-        <button class="panel-close" data-close="field-notebook">×</button>
-      </div>
-      <textarea id="notebook-text" placeholder="Survey notes, sketches, observations…
-Use structured entries:
-  Time · Location · Conditions · Observations"></textarea>
-      <div class="form-actions">
-        <button class="action-btn" data-action="save-notebook">Save Note</button>
-      </div>
-    </div>
-
-    <!-- ETHICAL PROMPT -->
-    <div id="ethics-modal" class="modal hidden">
-      <div class="modal-inner">
-        <div class="modal-icon">⚠</div>
-        <h2 id="ethics-title">Before You Proceed</h2>
-        <p id="ethics-body"></p>
-        <div class="modal-actions">
-          <button class="action-btn primary" data-action="ethics-ok">I Understand</button>
+          </select></div>
         </div>
       </div>
+      <div class="fsec">
+        <div class="fsec-label">Material Description</div>
+        <div class="fgrid">
+          <div class="ff"><label>Raw Material</label><select class="field-select" id="cf-material">
+            <option>Kay County chert</option><option>Ogallala chert</option>
+            <option>Florence A chert</option><option>Novaculite</option>
+            <option>Quartzite</option><option>Unknown chert</option><option>Other</option>
+          </select></div>
+          <div class="ff"><label>Condition</label><select class="field-select" id="cf-condition">
+            <option>Complete</option><option>Proximal fragment</option>
+            <option>Medial fragment</option><option>Distal fragment</option>
+            <option>Broken base</option><option>Debitage — primary flake</option>
+            <option>Debitage — secondary flake</option><option>Debitage — tertiary flake</option>
+            <option>Preform</option><option>Core</option>
+          </select></div>
+          <div class="ff"><label>Patina</label><select class="field-select" id="cf-patina">
+            <option>None</option><option>Light chalky</option>
+            <option>Heavy chalky white</option><option>River polish</option>
+            <option>Differential (one face)</option><option>Heat-altered (reddish)</option>
+          </select></div>
+          <div class="ff"><label>Cortex %</label><input class="field-input" id="cf-cortex" type="number" min="0" max="100" step="5"/></div>
+        </div>
+      </div>
+      <div class="fsec">
+        <div class="fsec-label">Measurements (mm)</div>
+        <div class="fgrid">
+          <div class="ff"><label>Length</label><input class="field-input" id="cf-length" type="number" step="0.1"/></div>
+          <div class="ff"><label>Width</label><input class="field-input" id="cf-width" type="number" step="0.1"/></div>
+          <div class="ff"><label>Thickness</label><input class="field-input" id="cf-thickness" type="number" step="0.1"/></div>
+          <div class="ff"><label>Photography</label><select class="field-select" id="cf-photo">
+            <option>Yes — with scale</option><option>Yes — without scale</option><option>No</option>
+          </select></div>
+        </div>
+      </div>
+      <div class="fsec">
+        <div class="fsec-label">Field Notes</div>
+        <div class="fgrid">
+          <div class="ff full"><label>Observations</label><textarea class="field-textarea" id="cf-notes" rows="4" placeholder="Matrix description, associated materials, orientation, clustering, detection cue…"></textarea></div>
+        </div>
+      </div>
     </div>
-
-  </div><!-- end screen-game -->
-
-  <!-- ── CATALOG VIEWER ── -->
-  <div id="screen-catalog" class="screen">
-    <div class="catalog-header">
-      <button class="back-btn" data-action="back-to-menu">← Menu</button>
-      <h2>Field Catalog</h2>
-      <button class="action-btn small" data-action="export-catalog">Export JSON</button>
+    <div class="form-footer">
+      <button class="btn ghost" data-action="cancel-catalog">Cancel</button>
+      <button class="btn primary" data-action="submit-catalog">Submit Entry</button>
     </div>
-    <div id="catalog-list"></div>
-    <div id="catalog-empty" class="empty-state">No catalog entries yet. Begin a survey to record finds.</div>
   </div>
 
-  <!-- ── REFERENCE LIBRARY ── -->
-  <div id="screen-reference" class="screen">
-    <div class="catalog-header">
-      <button class="back-btn" data-action="back-to-menu">← Menu</button>
-      <h2>Reference Library</h2>
+  <!-- Field Notebook -->
+  <div id="field-notebook">
+    <div class="panel-hdr">
+      <div class="panel-hdr-title">Field Notebook</div>
+      <button class="panel-x" data-close="field-notebook">×</button>
     </div>
+    <textarea id="notebook-area" placeholder="Survey notes, transect observations…&#10;&#10;Format: Time · Grid · Conditions · Notes"></textarea>
+    <div class="form-footer" style="padding:10px 14px">
+      <button class="btn ghost" data-action="save-notebook">Save</button>
+    </div>
+  </div>
+
+  <!-- Ethics / Curator Modal -->
+  <div class="modal-layer" id="modal-layer">
+    <div class="modal-card">
+      <div class="modal-icon" id="modal-icon">⚠</div>
+      <div class="modal-title" id="modal-title">Note</div>
+      <div class="modal-body" id="modal-body"></div>
+      <div id="modal-score-wrap" class="hidden">
+        <div class="modal-score" id="modal-score">—<small>/ 100</small></div>
+      </div>
+      <button class="btn primary" data-action="close-modal" style="margin-top:4px">Continue</button>
+    </div>
+  </div>
+</div><!-- /screen-game -->
+
+<!-- ══ CATALOG VIEWER ══════════════════════════════════════════════════════════ -->
+<div id="screen-catalog" class="screen">
+  <div class="scr-hdr">
+    <button class="back-btn" data-action="back-to-menu">← Menu</button>
+    <h2 class="scr-hdr-title">Field Catalog</h2>
+    <button class="btn primary" data-action="export-catalog" style="font-size:7px;padding:7px 16px;">Export JSON</button>
+  </div>
+  <div class="scr-body">
+    <div id="catalog-list"></div>
+    <div id="catalog-empty" class="empty-state">No catalog entries yet.<br>Begin a survey to record finds.</div>
+  </div>
+</div>
+
+<!-- ══ REFERENCE LIBRARY ════════════════════════════════════════════════════════ -->
+<div id="screen-reference" class="screen">
+  <div class="scr-hdr">
+    <button class="back-btn" data-action="back-to-menu">← Menu</button>
+    <h2 class="scr-hdr-title">Reference Library</h2>
+  </div>
+  <div class="scr-body">
     <div id="reference-content"></div>
   </div>
+</div>
 
-  <script type="module" src="js/main.js"></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

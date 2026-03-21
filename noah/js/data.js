@@ -474,6 +474,20 @@ export const TERRAIN_TYPES = {
     periods_favored: ['woodland', 'late_archaic'],
     artifact_density: 0.45,
     visibility: 'low'
+  },
+  cross_timbers: {
+    label: 'Osage Hills / Cross Timbers Scrub',
+    description: 'Blackjack oak and post oak uplands with rocky exposure. Seasonal burns dramatically increase visibility. Upland ridges favor older Archaic material. Dense scrub reduces detection radius significantly.',
+    periods_favored: ['early_archaic', 'middle_archaic', 'late_archaic'],
+    artifact_density: 0.25,
+    visibility: 'low'
+  },
+  limestone_outcrop: {
+    label: 'Limestone / Chert Outcrop',
+    description: 'Natural chert source exposures near the Kaw Wildlife Management Area. High debitage density — raw material procurement sites. Chance of preforms and early-stage bifaces. Key to understanding local lithic economy.',
+    periods_favored: ['mixed'],
+    artifact_density: 0.55,
+    visibility: 'medium'
   }
 };
 

@@ -1,675 +1,560 @@
 /**
- * NOAH — Main Game Controller
- * Orchestrates screens, terrain rendering, player input, and UI.
+ * NOAH — Main Controller v2
+ * Cinematic renderer · Wildlife AI · Ponca City terrain · Full HUD
  */
 
-import { TerrainGenerator, ArtifactSpawner, EnvironmentSim, IDAssistant } from './engine.js';
+import { TerrainGenerator, ArtifactSpawner, EnvironmentSim,
+         TerrainRenderer, WildlifeSystem, IDAssistant } from './engine.js';
 import { CatalogStore, SAMPLE_ENTRIES } from './catalog.js';
 import { ARTIFACT_TYPES, REFERENCES, ETHICS_PROMPTS, TERRAIN_TYPES } from './data.js';
 
 // ── CONSTANTS ─────────────────────────────────────────────────────────────────
-const CELL_W = 60;   // Pixels per grid cell
-const CELL_H = 60;
-const GRID_COLS = 16;
-const GRID_ROWS = 12;
+const GRID_COLS = 18, GRID_ROWS = 13;
+const CELL_W = () => Math.floor(canvas().width  / GRID_COLS);
+const CELL_H = () => Math.floor(canvas().height / GRID_ROWS);
 
-// Terrain color palette (earth tones only)
-const TERRAIN_COLORS = {
-  gravel_bar:    { base: '#a09070', accent: '#bdb090', label: '#7a6848' },
-  low_terrace:   { base: '#6a7a4a', accent: '#7a8a5a', label: '#4a5a3a' },
-  high_terrace:  { base: '#5a6a3a', accent: '#6a7a4a', label: '#3a4a2a' },
-  cutbank:       { base: '#8a6040', accent: '#aa7850', label: '#6a4830' },
-  plowed_field:  { base: '#6a4a30', accent: '#7a5a3a', label: '#4a3020' },
-  oxbow:         { base: '#3a5a6a', accent: '#4a6a7a', label: '#2a4a5a' }
-};
+const canvas  = () => document.getElementById('game-canvas');
+const ctx     = () => canvas().getContext('2d');
 
-// ── GAME STATE ─────────────────────────────────────────────────────────────────
-let state = {
+// ── STATE ─────────────────────────────────────────────────────────────────────
+const G = {
   screen: 'loading',
-  canvas: null, ctx: null,
-  W: 0, H: 0,
-  terrain: null,
-  riverMeander: null,
-  artifacts: new Map(),   // cellId → artifact[]
-  catalog: null,
-  env: null,
-  skills: { survey: 0.12, id: 0, geology: 0 },
-  player: { col: Math.floor(GRID_COLS / 2), row: Math.floor(GRID_ROWS / 2) },
-  activeTool: 'scan',
+  terrain: null, meander: null,
+  artifacts: new Map(),   // "col,row" → artifact[]
   surveyed: new Set(),
-  glints: [],             // Active glint indicators on canvas
-  activeFind: null,       // Currently highlighted artifact
+  catalog: null, env: null,
+  wildlife: null, renderer: null,
+  skills: { survey: 0.12, id: 0, geology: 0 },
+  player: { col: Math.floor(GRID_COLS/2), row: Math.floor(GRID_ROWS/2) },
+  activeTool: 'scan',
+  activeFind: null,
+  keys: new Set(),
+  moveCooldown: 0,
+  frameId: null,
+  catalogCount: 0,
   seed: Date.now(),
-  animFrame: null,
-  keys: new Set()
+  menuAnimFrame: null,
 };
 
-// ── INIT ──────────────────────────────────────────────────────────────────────
+// ── BOOTSTRAP ─────────────────────────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', () => {
-  initCanvas();
-  runLoadingSequence();
-  bindMenuButtons();
-  bindToolButtons();
-  bindPanelCloseButtons();
-  bindCatalogActions();
-  bindKeyboard();
-});
-
-function initCanvas() {
-  state.canvas = document.getElementById('game-canvas');
-  state.ctx = state.canvas.getContext('2d');
   resizeCanvas();
   window.addEventListener('resize', resizeCanvas);
-  state.canvas.addEventListener('click', onCanvasClick);
-  state.canvas.addEventListener('mousemove', onCanvasHover);
-}
+  document.getElementById('game-canvas').addEventListener('click', onCanvasClick);
+  bindAll();
+  loadingSequence();
+});
 
 function resizeCanvas() {
-  state.W = state.canvas.width = state.canvas.offsetWidth;
-  state.H = state.canvas.height = state.canvas.offsetHeight;
+  const c = canvas();
+  if (!c) return;
+  c.width  = c.offsetWidth  || window.innerWidth;
+  c.height = c.offsetHeight || window.innerHeight;
 }
 
-// ── LOADING SEQUENCE ──────────────────────────────────────────────────────────
-function runLoadingSequence() {
+// ── LOADING ───────────────────────────────────────────────────────────────────
+function loadingSequence() {
   const bar = document.getElementById('loading-bar');
   const status = document.getElementById('loading-status');
   const steps = [
-    [10, 'Initializing terrain engine…'],
-    [25, 'Generating Arkansas River geomorphology…'],
-    [45, 'Placing lithic material sources…'],
-    [60, 'Distributing artifact probability fields…'],
-    [75, 'Loading typology reference data…'],
-    [88, 'Building survey grid…'],
-    [100, 'Survey ready.']
+    [8,  'Positioning Kaw Lake…'],
+    [22, 'Carving Arkansas River meanders…'],
+    [38, 'Distributing Kay County chert…'],
+    [52, 'Seeding artifact probability fields…'],
+    [66, 'Building Cross Timbers scrub…'],
+    [78, 'Compiling typology reference…'],
+    [90, 'Calibrating morning light…'],
+    [100,'Survey ready — first light is breaking.']
   ];
-
   let i = 0;
   const tick = () => {
-    if (i >= steps.length) {
-      setTimeout(() => switchScreen('menu'), 400);
-      return;
-    }
-    const [pct, msg] = steps[i++];
-    bar.style.width = pct + '%';
-    status.textContent = msg;
-    setTimeout(tick, 280 + Math.random() * 200);
+    if (i >= steps.length) { setTimeout(() => switchScreen('menu'), 500); return; }
+    const [p, m] = steps[i++];
+    bar.style.width = p + '%';
+    status.textContent = m;
+    setTimeout(tick, 300 + Math.random() * 180);
   };
-  setTimeout(tick, 300);
+  setTimeout(tick, 400);
 }
 
-// ── SCREEN MANAGEMENT ─────────────────────────────────────────────────────────
+// ── SCREENS ───────────────────────────────────────────────────────────────────
 function switchScreen(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  const target = document.getElementById(`screen-${name}`);
-  if (target) target.classList.add('active');
-  state.screen = name;
+  const el = document.getElementById(`screen-${name}`);
+  if (el) el.classList.add('active');
+  G.screen = name;
+  cancelAnimationFrame(G.menuAnimFrame);
+  if (name === 'menu')      { drawMenuBackground(); }
+  if (name === 'game')      { startSurvey(); }
+  if (name === 'catalog')   { renderCatalogScreen(); }
+  if (name === 'reference') { renderReferenceScreen(); }
+}
 
-  if (name === 'game') {
-    startSurvey();
-  } else if (name === 'catalog') {
-    renderCatalogScreen();
-  } else if (name === 'reference') {
-    renderReferenceScreen();
+// ── ANIMATED MENU BACKGROUND ──────────────────────────────────────────────────
+function drawMenuBackground() {
+  const mc = document.getElementById('menu-bg-canvas');
+  if (!mc) return;
+  mc.width = mc.offsetWidth; mc.height = mc.offsetHeight;
+  const mctx = mc.getContext('2d');
+  const W = mc.width, H = mc.height;
+  let t = 0;
+
+  const stars = Array.from({length: 60}, () => ({
+    x: Math.random()*W, y: Math.random()*H*0.5,
+    r: Math.random()*1.2+0.2, a: Math.random()*0.6+0.2
+  }));
+
+  // River silhouette points
+  const riverY = H * 0.68;
+  const treeLine = Array.from({length: 24}, (_, i) => ({
+    x: (i / 23) * W,
+    h: 40 + Math.sin(i * 0.7) * 20 + Math.sin(i * 1.8) * 12
+  }));
+
+  function frame() {
+    t += 0.004;
+    mctx.clearRect(0, 0, W, H);
+
+    // Sky gradient (pre-dawn)
+    const sky = mctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0,   '#080510');
+    sky.addColorStop(0.4, '#1a1008');
+    sky.addColorStop(0.75,'#3a2010');
+    sky.addColorStop(1,   '#5a3818');
+    mctx.fillStyle = sky;
+    mctx.fillRect(0, 0, W, H);
+
+    // Stars
+    for (const s of stars) {
+      mctx.globalAlpha = s.a * (0.5 + 0.5 * Math.sin(t * 0.8 + s.x));
+      mctx.fillStyle = '#ffffff';
+      mctx.beginPath(); mctx.arc(s.x, s.y, s.r, 0, Math.PI*2); mctx.fill();
+    }
+    mctx.globalAlpha = 1;
+
+    // Horizon glow
+    const hglow = mctx.createRadialGradient(W*0.5, riverY, 0, W*0.5, riverY, W*0.5);
+    hglow.addColorStop(0,   'rgba(180,90,30,0.35)');
+    hglow.addColorStop(0.4, 'rgba(120,50,15,0.15)');
+    hglow.addColorStop(1,   'transparent');
+    mctx.fillStyle = hglow;
+    mctx.fillRect(0, 0, W, H);
+
+    // River shimmer
+    mctx.globalAlpha = 0.5;
+    const rivGrad = mctx.createLinearGradient(0, riverY, 0, riverY + 60);
+    rivGrad.addColorStop(0, 'rgba(80,120,150,0.8)');
+    rivGrad.addColorStop(1, 'rgba(40,70,90,0.4)');
+    mctx.fillStyle = rivGrad;
+    mctx.beginPath();
+    mctx.moveTo(0, riverY);
+    for (let x = 0; x <= W; x += 10) {
+      mctx.lineTo(x, riverY + Math.sin(x * 0.01 + t) * 6 + Math.sin(x * 0.03 - t * 1.5) * 3);
+    }
+    mctx.lineTo(W, H); mctx.lineTo(0, H); mctx.closePath();
+    mctx.fill();
+    mctx.globalAlpha = 1;
+
+    // Tree silhouette
+    mctx.fillStyle = '#0d0908';
+    mctx.beginPath();
+    mctx.moveTo(0, H);
+    mctx.lineTo(0, riverY - treeLine[0].h);
+    for (const p of treeLine) {
+      const jitter = Math.sin(t * 0.3 + p.x * 0.02) * 2;
+      mctx.lineTo(p.x, riverY - p.h + jitter);
+    }
+    mctx.lineTo(W, riverY - treeLine[treeLine.length-1].h);
+    mctx.lineTo(W, H);
+    mctx.closePath(); mctx.fill();
+
+    // Ground / field
+    const fieldGrad = mctx.createLinearGradient(0, riverY + 60, 0, H);
+    fieldGrad.addColorStop(0, '#2a1a0a');
+    fieldGrad.addColorStop(1, '#1a1008');
+    mctx.fillStyle = fieldGrad;
+    mctx.fillRect(0, riverY + 60, W, H);
+
+    G.menuAnimFrame = requestAnimationFrame(frame);
   }
-}
-
-// ── MENU BINDINGS ─────────────────────────────────────────────────────────────
-function bindMenuButtons() {
-  document.querySelectorAll('[data-action]').forEach(el => {
-    el.addEventListener('click', handleAction);
-  });
-}
-
-function handleAction(e) {
-  const action = e.currentTarget.dataset.action;
-  switch (action) {
-    case 'new-survey':     switchScreen('game'); break;
-    case 'open-catalog':   switchScreen('catalog'); break;
-    case 'open-reference': switchScreen('reference'); break;
-    case 'back-to-menu':   switchScreen('menu'); break;
-    case 'export-catalog': exportCatalog(); break;
-    case 'catalog-find':   openCatalogForm(); break;
-    case 'photograph-find': photographFind(); break;
-    case 'pass-find':      closePanel('find-popup'); break;
-    case 'submit-catalog': submitCatalogForm(); break;
-    case 'cancel-catalog': closePanel('catalog-form'); break;
-    case 'save-notebook':  saveNotebook(); break;
-    case 'ethics-ok':      closePanel('ethics-modal'); break;
-  }
-}
-
-// ── TOOL BINDINGS ─────────────────────────────────────────────────────────────
-function bindToolButtons() {
-  document.querySelectorAll('.tool-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const tool = btn.dataset.tool;
-      state.activeTool = tool;
-      if (tool === 'notebook') openPanel('field-notebook');
-    });
-  });
-}
-
-// ── PANEL MANAGEMENT ─────────────────────────────────────────────────────────
-function bindPanelCloseButtons() {
-  document.querySelectorAll('.panel-close').forEach(btn => {
-    btn.addEventListener('click', () => closePanel(btn.dataset.close));
-  });
-}
-
-function openPanel(id) {
-  document.getElementById(id)?.classList.remove('hidden');
-}
-
-function closePanel(id) {
-  document.getElementById(id)?.classList.add('hidden');
+  frame();
 }
 
 // ── SURVEY START ──────────────────────────────────────────────────────────────
 function startSurvey() {
-  state.seed = Date.now();
-  const gen = new TerrainGenerator(state.seed);
-  const { terrain, riverMeander } = gen.generate(GRID_COLS, GRID_ROWS);
-  state.terrain = terrain;
-  state.riverMeander = riverMeander;
+  G.seed = Date.now();
+  const gen = new TerrainGenerator(G.seed);
+  const { terrain, meander } = gen.generate(GRID_COLS, GRID_ROWS);
+  G.terrain = terrain; G.meander = meander;
 
-  state.env = new EnvironmentSim(state.seed);
-  state.catalog = new CatalogStore();
-  state.artifacts = new Map();
-  state.surveyed = new Set();
-  state.glints = [];
-  state.activeFind = null;
+  G.env = new EnvironmentSim(G.seed);
+  G.catalog = new CatalogStore();
+  G.wildlife = new WildlifeSystem(G.seed);
+  G.artifacts = new Map();
+  G.surveyed = new Set();
+  G.activeFind = null;
+  G.catalogCount = 0;
 
-  // Pre-generate artifacts for all cells (hidden until discovered)
-  const spawner = new ArtifactSpawner(state.seed);
-  for (let row = 0; row < GRID_ROWS; row++) {
-    for (let col = 0; col < GRID_COLS; col++) {
-      const terrainType = state.terrain[row][col];
-      const conditions = state.env.visibilityConditions;
-      const arts = spawner.spawnForCell(terrainType, conditions);
-      if (arts.length > 0) {
-        state.artifacts.set(`${col},${row}`, arts);
+  // Build renderer
+  G.renderer = new TerrainRenderer(canvas(), ctx());
+
+  // Spawn artifacts
+  const spawner = new ArtifactSpawner(G.seed);
+  for (let r = 0; r < GRID_ROWS; r++) {
+    for (let c = 0; c < GRID_COLS; c++) {
+      const tt = G.terrain[r][c];
+      const arts = spawner.spawnForCell(tt, G.env.visibilityConditions);
+      for (const a of arts) {
+        a.visibility = spawner.calculateVisibility(a, tt, G.env.visibilityConditions);
       }
+      if (arts.length) G.artifacts.set(`${c},${r}`, arts);
     }
   }
 
   updateHUD();
-  cancelAnimationFrame(state.animFrame);
-  gameLoop();
+  cancelAnimationFrame(G.frameId);
+  loop();
 }
 
 // ── GAME LOOP ─────────────────────────────────────────────────────────────────
-function gameLoop() {
-  if (state.screen !== 'game') return;
+function loop() {
+  if (G.screen !== 'game') return;
   handleInput();
-  state.env.advanceTime(0.5); // 30 seconds per frame (fast-forward for playability)
+  G.env.tick(0.4);
+
+  // Wildlife system
+  const terrainType = G.terrain?.[G.player.row]?.[G.player.col];
+  const enc = G.wildlife?.tick(terrainType, G.env.hour, 1);
+  if (enc) showWildlifeTicker(enc);
+
   updateHUD();
-  render();
-  state.animFrame = requestAnimationFrame(gameLoop);
+  renderGame();
+  G.frameId = requestAnimationFrame(loop);
 }
 
 // ── INPUT ─────────────────────────────────────────────────────────────────────
 function bindKeyboard() {
   window.addEventListener('keydown', e => {
-    state.keys.add(e.key);
-    // Hotkeys for tools
+    G.keys.add(e.key);
     const toolMap = { s:'scan', l:'lens', n:'notebook', c:'camera', g:'gps' };
     if (toolMap[e.key.toLowerCase()]) {
       document.querySelector(`[data-tool="${toolMap[e.key.toLowerCase()]}"]`)?.click();
     }
+    if (e.key === 'Escape') closeAllPanels();
   });
-  window.addEventListener('keyup', e => state.keys.delete(e.key));
+  window.addEventListener('keyup', e => G.keys.delete(e.key));
 }
 
-let moveThrottle = 0;
 function handleInput() {
-  moveThrottle++;
-  if (moveThrottle < 12) return; // Throttle to ~5 moves/sec at 60fps
-  moveThrottle = 0;
-
-  const { keys, player } = state;
+  G.moveCooldown--;
+  if (G.moveCooldown > 0) return;
+  G.moveCooldown = 10;
+  const { keys, player } = G;
   let moved = false;
-  if ((keys.has('ArrowUp')    || keys.has('w') || keys.has('W')) && player.row > 0)           { player.row--; moved = true; }
-  if ((keys.has('ArrowDown')  || keys.has('s') || keys.has('S')) && player.row < GRID_ROWS-1) { player.row++; moved = true; }
-  if ((keys.has('ArrowLeft')  || keys.has('a') || keys.has('A')) && player.col > 0)           { player.col--; moved = true; }
-  if ((keys.has('ArrowRight') || keys.has('d') || keys.has('D')) && player.col < GRID_COLS-1) { player.col++; moved = true; }
-
-  if (moved) {
-    surveyCurrentCell();
-  }
+  if ((keys.has('ArrowUp')    || keys.has('w')||keys.has('W')) && player.row > 0)            { player.row--; moved=true; }
+  if ((keys.has('ArrowDown')  || keys.has('s')||keys.has('S')) && player.row < GRID_ROWS-1)  { player.row++; moved=true; }
+  if ((keys.has('ArrowLeft')  || keys.has('a')||keys.has('A')) && player.col > 0)            { player.col--; moved=true; }
+  if ((keys.has('ArrowRight') || keys.has('d')||keys.has('D')) && player.col < GRID_COLS-1)  { player.col++; moved=true; }
+  if (moved) surveyCurrentCell();
 }
 
 // ── SURVEYING ─────────────────────────────────────────────────────────────────
 function surveyCurrentCell() {
-  const { col, row } = state.player;
+  const { col, row } = G.player;
   const key = `${col},${row}`;
-  state.surveyed.add(key);
+  G.surveyed.add(key);
 
-  // Check for visible artifacts
-  const arts = state.artifacts.get(key) || [];
-  const conditions = state.env.visibilityConditions;
-
-  // Sun angle detection bonus
-  const sunBonus = conditions.sun === 'sun_low' ? 0.25 : conditions.sun === 'sun_mid' ? 0.1 : 0;
-  const skillBonus = state.skills.survey * 0.3;
+  const arts = G.artifacts.get(key) || [];
+  const cond = G.env.visibilityConditions;
+  const sunBonus   = cond.sun === 'sun_low' ? 0.28 : cond.sun === 'sun_mid' ? 0.12 : 0;
+  const skillBonus = G.skills.survey * 0.25;
 
   for (const art of arts) {
     if (art.discovered) continue;
-    const detectionThreshold = 0.35 - sunBonus - skillBonus;
-    if (art.visibility > detectionThreshold || Math.random() < 0.08) {
+    const threshold = 0.38 - sunBonus - skillBonus;
+    if (art.visibility > threshold || Math.random() < 0.06) {
       art.discovered = true;
-      triggerFindAlert(art, col, row);
-      gainSkill('survey', 0.015);
+      showFindPopup(art, col, row);
+      gainSkill('survey', 0.012);
+      // Check for dense scatter
+      const discoveredHere = arts.filter(a => a.discovered).length;
+      if (discoveredHere >= 3) showModal('ethics', ETHICS_PROMPTS.find(p=>p.trigger==='dense_scatter'));
+      break; // One at a time
     }
   }
 }
 
-function triggerFindAlert(artifact, col, row) {
-  state.activeFind = { artifact, col, row };
-  showFindPopup(artifact, col, row);
-
-  // Maybe show an ethics prompt
-  const arts = state.artifacts.get(`${col},${row}`) || [];
-  const discoveredCount = arts.filter(a => a.discovered).length;
-  if (discoveredCount >= 3) {
-    showEthicsPrompt('dense_scatter');
-  }
-}
-
-// ── FIND POPUP ─────────────────────────────────────────────────────────────────
-function showFindPopup(artifact, col, row) {
-  document.getElementById('find-popup-title').textContent = '◈ Possible Surface Find';
-
-  // Cue based on conditions
-  const sun = state.env.sunAngle;
-  const cues = {
-    sun_low: 'Edge shine at low angle',
-    sun_mid: 'Color contrast vs. matrix',
-    sun_high: 'Pattern break in gravel'
-  };
-  document.getElementById('meta-cue').textContent = cues[sun] || 'Visual contrast';
-  document.getElementById('meta-material').textContent = artifact.material;
-  document.getElementById('meta-size').textContent = `~${Math.round(artifact.length)}mm`;
-  document.getElementById('meta-context').textContent = TERRAIN_TYPES[state.terrain[row][col]]?.label || '—';
-
-  // ID suggestions
-  const assistant = new IDAssistant(state.skills.id);
-  const suggestions = assistant.suggest(artifact);
-  const suggestEl = document.getElementById('id-suggestions');
-  suggestEl.innerHTML = suggestions.map(s => `
-    <div class="id-suggestion">
-      <span class="id-confidence">${Math.round(s.confidence * 100)}%</span>
-      <div>
-        <div class="id-type">${s.type}</div>
-        <div class="id-reasoning">${s.reasoning}</div>
-      </div>
-    </div>
-  `).join('');
-
-  // Visual placeholder based on category
-  const icons = { projectile_point: '🏹', debitage: '🪨', core: '🪨', preform: '🪨', knife: '🔪' };
-  document.getElementById('find-image-placeholder').textContent = icons[artifact.category] || '◈';
-
-  openPanel('find-popup');
-}
-
-function openCatalogForm() {
-  if (!state.activeFind) return;
-  const { artifact, col, row } = state.activeFind;
-
-  // Pre-fill form
-  document.getElementById('cf-id').value = 'Auto-assigned on submit';
-  document.getElementById('cf-datetime').value = new Date().toLocaleString();
-  document.getElementById('cf-lat').value = (36.72 + row * 0.001).toFixed(4);
-  document.getElementById('cf-lon').value = (-97.09 + col * 0.001).toFixed(4);
-  document.getElementById('cf-grid').value = `${String.fromCharCode(65 + col)}-${String(row + 1).padStart(2,'0')}`;
-  document.getElementById('cf-length').value = artifact.length;
-  document.getElementById('cf-width').value = artifact.width;
-  document.getElementById('cf-thickness').value = artifact.thickness;
-  document.getElementById('cf-cortex').value = artifact.cortex;
-  document.getElementById('cf-material').value = artifact.material;
-  document.getElementById('cf-patina').value = artifact.patina;
-  document.getElementById('cf-condition').value = artifact.condition;
-
-  closePanel('find-popup');
-  openPanel('catalog-form');
-}
-
-function photographFind() {
-  if (!state.activeFind) return;
-  state.activeFind.artifact.photographed = true;
-  gainSkill('survey', 0.01);
-  // Visual feedback
-  const popup = document.getElementById('find-popup');
-  popup.style.outline = '2px solid #c9a97a';
-  setTimeout(() => popup.style.outline = '', 600);
-}
-
-function submitCatalogForm() {
-  if (!state.catalog || !state.activeFind) return;
-
-  const formData = {
-    lat:       document.getElementById('cf-lat').value,
-    lon:       document.getElementById('cf-lon').value,
-    grid:      document.getElementById('cf-grid').value,
-    typology:  document.getElementById('cf-typology').value,
-    material:  document.getElementById('cf-material').value,
-    condition: document.getElementById('cf-condition').value,
-    patina:    document.getElementById('cf-patina').value,
-    cortex:    document.getElementById('cf-cortex').value,
-    length:    document.getElementById('cf-length').value,
-    width:     document.getElementById('cf-width').value,
-    thickness: document.getElementById('cf-thickness').value,
-    site:      document.getElementById('cf-site').value,
-    notes:     document.getElementById('cf-notes').value,
-    culture:   document.getElementById('cf-culture').value,
-    photo:     document.getElementById('cf-photo').value
-  };
-
-  const entry = state.catalog.addEntry(formData, state.activeFind.artifact);
-  entry.curator_review = state.catalog.generateCuratorFeedback(entry);
-  state.activeFind.artifact.cataloged = true;
-
-  gainSkill('id', 0.03);
-  gainSkill('survey', 0.01);
-
-  closePanel('catalog-form');
-  showCuratorFeedback(entry.curator_review);
-}
-
-function showCuratorFeedback(review) {
-  const modal = document.getElementById('ethics-modal');
-  document.getElementById('ethics-title').textContent = `Catalog Entry — Score: ${review.score}/100`;
-  document.getElementById('ethics-body').innerHTML = review.feedback.join('<br>');
-  openPanel('ethics-modal');
-}
-
-function saveNotebook() {
-  gainSkill('survey', 0.005);
-  closePanel('field-notebook');
-}
-
-function showEthicsPrompt(trigger) {
-  const prompt = ETHICS_PROMPTS.find(p => p.trigger === trigger);
-  if (!prompt) return;
-  document.getElementById('ethics-title').textContent = prompt.title;
-  document.getElementById('ethics-body').textContent = prompt.body;
-  openPanel('ethics-modal');
-}
-
-// ── SKILLS ────────────────────────────────────────────────────────────────────
-function gainSkill(skill, amount) {
-  state.skills[skill] = Math.min(1, state.skills[skill] + amount);
-  document.getElementById(`skill-${skill}`)?.style.setProperty('width', (state.skills[skill] * 100) + '%');
-}
-
-// ── HUD UPDATE ─────────────────────────────────────────────────────────────────
-function updateHUD() {
-  if (state.screen !== 'game' || !state.env) return;
-  const { col, row } = state.player;
-  document.getElementById('hud-coords').textContent =
-    `${(36.72 + row * 0.001).toFixed(4)}°N ${(97.09 - col * 0.001).toFixed(4)}°W`;
-  document.getElementById('hud-clock').textContent = state.env.timeLabel;
-  document.getElementById('hud-conditions').textContent = state.env.conditionsLabel;
-  document.getElementById('hud-grid-id').textContent =
-    `${String.fromCharCode(65 + col)}-${String(row + 1).padStart(2, '0')}`;
-}
-
-// ── CANVAS INPUT ──────────────────────────────────────────────────────────────
+// ── CANVAS CLICK ──────────────────────────────────────────────────────────────
 function onCanvasClick(e) {
-  const rect = state.canvas.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
-  const col = Math.floor(x / CELL_W);
-  const row = Math.floor(y / CELL_H);
-  if (col >= 0 && col < GRID_COLS && row >= 0 && row < GRID_ROWS) {
-    state.player.col = col;
-    state.player.row = row;
+  const rect = canvas().getBoundingClientRect();
+  const cx = Math.floor((e.clientX - rect.left) / CELL_W());
+  const cy = Math.floor((e.clientY - rect.top)  / CELL_H());
+  if (cx >= 0 && cx < GRID_COLS && cy >= 0 && cy < GRID_ROWS) {
+    G.player.col = cx; G.player.row = cy;
     surveyCurrentCell();
   }
 }
 
-function onCanvasHover(e) {
-  const rect = state.canvas.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
-  const col = Math.floor(x / CELL_W);
-  const row = Math.floor(y / CELL_H);
-  // Could show tooltip here
-}
-
 // ── RENDERER ──────────────────────────────────────────────────────────────────
-function render() {
-  const { ctx, W, H, terrain, player, surveyed, artifacts, env } = state;
-  ctx.clearRect(0, 0, W, H);
-
-  if (!terrain) return;
-
-  // Draw terrain cells
-  for (let row = 0; row < GRID_ROWS; row++) {
-    for (let col = 0; col < GRID_COLS; col++) {
-      drawCell(col, row);
-    }
-  }
-
-  // Draw survey overlay
-  drawSurveyOverlay();
-
-  // Draw artifact glints
-  drawArtifactGlints();
-
-  // Draw player marker
-  drawPlayer();
+function renderGame() {
+  if (!G.renderer || !G.terrain) return;
+  const c = canvas();
+  ctx().clearRect(0, 0, c.width, c.height);
+  G.renderer.drawTerrain(
+    G.terrain, G.meander,
+    CELL_W(), CELL_H(),
+    GRID_COLS, GRID_ROWS,
+    G.env, G.surveyed, G.artifacts, G.player
+  );
 }
 
-function drawCell(col, row) {
-  const { ctx, terrain, surveyed } = state;
-  const terrainType = terrain[row][col];
-  const colors = TERRAIN_COLORS[terrainType] || TERRAIN_COLORS['high_terrace'];
-  const x = col * CELL_W, y = row * CELL_H;
-  const isSurveyed = surveyed.has(`${col},${row}`);
+// ── HUD ───────────────────────────────────────────────────────────────────────
+function updateHUD() {
+  if (G.screen !== 'game' || !G.env) return;
+  const { col, row } = G.player;
+  const terrainType = G.terrain?.[row]?.[col] || '—';
+  const terrainLabel = TERRAIN_TYPES[terrainType]?.label || terrainType;
 
-  // Base fill
-  ctx.fillStyle = colors.base;
-  ctx.fillRect(x, y, CELL_W, CELL_H);
+  setText('hud-coords', `${(36.72 + row * 0.001).toFixed(4)}°N  ${(97.09 - col * 0.001).toFixed(4)}°W`);
+  setText('hud-clock',  G.env.timeLabel);
+  setText('hud-grid-id', `${String.fromCharCode(65+col)}-${String(row+1).padStart(2,'0')}`);
+  setText('hud-terrain', terrainLabel);
+  setText('hud-count',   String(G.catalogCount));
 
-  // Texture dots (simulate gravel/soil texture)
-  if (terrainType === 'gravel_bar') {
-    ctx.fillStyle = colors.accent;
-    for (let i = 0; i < 8; i++) {
-      const dx = ((col * 13 + i * 7) % CELL_W);
-      const dy = ((row * 17 + i * 11) % CELL_H);
-      ctx.beginPath();
-      ctx.arc(x + dx, y + dy, 2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
+  // Condition dots + labels
+  const lq = G.env.lightQuality;
+  setAttr('cond-light-dot', 'class', `cond-dot ${lq}`);
+  setText('cond-light', G.env.sunAngleLabel);
 
-  // River shimmer for water adjacent
-  if (terrainType === 'oxbow') {
-    const grad = ctx.createLinearGradient(x, y, x + CELL_W, y + CELL_H);
-    grad.addColorStop(0, '#3a5a6a');
-    grad.addColorStop(0.5, '#5a8a9a');
-    grad.addColorStop(1, '#3a5a6a');
-    ctx.fillStyle = grad;
-    ctx.fillRect(x, y, CELL_W, CELL_H);
-  }
+  const mq = G.env.weather.moisture === 'wet_surface' ? 'good' : '';
+  setAttr('cond-surf-dot', 'class', `cond-dot ${mq}`);
+  setText('cond-surf', G.env.weather.label);
 
-  // Surveyed overlay (lightens cell)
-  if (isSurveyed) {
-    ctx.fillStyle = 'rgba(255,255,255,0.06)';
-    ctx.fillRect(x, y, CELL_W, CELL_H);
-  }
+  setAttr('cond-veg-dot', 'class', 'cond-dot');
+  setText('cond-veg', terrainLabel);
+}
 
-  // Grid lines
-  ctx.strokeStyle = 'rgba(0,0,0,0.15)';
-  ctx.lineWidth = 0.5;
-  ctx.strokeRect(x, y, CELL_W, CELL_H);
+// ── WILDLIFE TICKER ───────────────────────────────────────────────────────────
+let wlTimeout;
+function showWildlifeTicker(enc) {
+  const ticker = document.getElementById('wildlife-ticker');
+  if (!ticker) return;
+  document.getElementById('wl-icon').textContent = enc.icon;
+  document.getElementById('wl-text').innerHTML =
+    `<strong>${enc.name}</strong>${enc.description}`;
+  ticker.classList.add('visible');
+  clearTimeout(wlTimeout);
+  wlTimeout = setTimeout(() => ticker.classList.remove('visible'), 6000);
+}
 
-  // Grid ID label (faint)
-  if (CELL_W > 40) {
-    ctx.font = '7px Share Tech Mono, monospace';
-    ctx.fillStyle = 'rgba(255,255,255,0.2)';
-    ctx.textAlign = 'left';
-    ctx.fillText(`${String.fromCharCode(65 + col)}${row + 1}`, x + 3, y + 10);
+// ── FIND POPUP ────────────────────────────────────────────────────────────────
+const CATEGORY_ICONS = {
+  projectile_point:'🏹', debitage:'🪨', core:'🪨', preform:'🪨', knife:'🔪'
+};
+
+function showFindPopup(artifact, col, row) {
+  G.activeFind = { artifact, col, row };
+
+  const sunCue = {
+    sun_low:  'Edge shine — low angle light',
+    sun_mid:  'Color contrast vs. matrix',
+    sun_high: 'Pattern break in gravel'
+  }[G.env.sunAngle];
+
+  const terrainLabel = TERRAIN_TYPES[G.terrain[row][col]]?.label || '—';
+
+  document.getElementById('fp-badge').textContent = CATEGORY_ICONS[artifact.category] || '◈';
+  setText('fp-title',    artifact.label);
+  setText('fp-cue',      sunCue);
+  setText('fp-material', artifact.material);
+  setText('fp-size',     `~${Math.round(artifact.length)} × ${Math.round(artifact.width)}mm`);
+  setText('fp-context',  terrainLabel);
+  setText('fp-patina',   artifact.patina);
+
+  // ID Assistant
+  const assistant = new IDAssistant(G.skills.id);
+  const suggestions = assistant.suggest(artifact);
+  document.getElementById('id-suggestions').innerHTML = suggestions.map(s => `
+    <div class="id-row">
+      <span class="id-pct ${s.confidence < 0.3 ? 'dim' : ''}">${Math.round(s.confidence * 100)}%</span>
+      <div>
+        <div class="id-type">${s.type}</div>
+        <div class="id-reason">${s.reasoning}</div>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('fp-glyph').textContent = CATEGORY_ICONS[artifact.category] || '◈';
+  document.getElementById('find-popup').classList.add('visible');
+}
+
+// ── CATALOG FORM ──────────────────────────────────────────────────────────────
+function openCatalogForm() {
+  if (!G.activeFind) return;
+  const { artifact, col, row } = G.activeFind;
+  const now = new Date();
+
+  document.getElementById('cf-id').value        = 'Auto-assigned on submit';
+  document.getElementById('cf-datetime').value   = now.toLocaleString();
+  document.getElementById('cf-lat').value        = (36.72 + row * 0.001).toFixed(4);
+  document.getElementById('cf-lon').value        = -(97.09 - col * 0.001).toFixed(4);
+  document.getElementById('cf-grid').value       = `${String.fromCharCode(65+col)}-${String(row+1).padStart(2,'0')}`;
+  document.getElementById('cf-length').value     = artifact.length;
+  document.getElementById('cf-width').value      = artifact.width;
+  document.getElementById('cf-thickness').value  = artifact.thickness;
+  document.getElementById('cf-cortex').value     = artifact.cortex;
+  document.getElementById('cf-material').value   = artifact.material;
+  document.getElementById('cf-patina').value     = artifact.patina;
+  document.getElementById('cf-condition').value  = artifact.condition;
+
+  closePanel('find-popup');
+  document.getElementById('catalog-form').classList.add('visible');
+}
+
+function submitCatalogForm() {
+  if (!G.catalog || !G.activeFind) return;
+  const get = id => document.getElementById(id)?.value;
+  const entry = G.catalog.addEntry({
+    lat:       get('cf-lat'),    lon:       get('cf-lon'),
+    grid:      get('cf-grid'),   typology:  get('cf-typology'),
+    material:  get('cf-material'), condition: get('cf-condition'),
+    patina:    get('cf-patina'),   cortex:    get('cf-cortex'),
+    length:    get('cf-length'),   width:     get('cf-width'),
+    thickness: get('cf-thickness'), site:     get('cf-site'),
+    notes:     get('cf-notes'),    culture:   get('cf-culture'),
+    photo:     get('cf-photo')
+  }, G.activeFind.artifact);
+  entry.curator_review = G.catalog.generateCuratorFeedback(entry);
+  G.activeFind.artifact.cataloged = true;
+  G.catalogCount++;
+  gainSkill('id', 0.04);
+  gainSkill('survey', 0.01);
+  closePanel('catalog-form');
+  showCuratorModal(entry.curator_review);
+}
+
+function showCuratorModal(review) {
+  document.getElementById('modal-icon').textContent = '📋';
+  setText('modal-title', 'Catalog Review');
+  document.getElementById('modal-body').innerHTML =
+    review.feedback.map(f => `<span class="fb-line">${f}</span>`).join('');
+  document.getElementById('modal-score-wrap').classList.remove('hidden');
+  setText('modal-score', review.score);
+  document.getElementById('modal-layer').classList.add('visible');
+}
+
+// ── ETHICS MODAL ──────────────────────────────────────────────────────────────
+function showModal(type, data) {
+  if (!data) return;
+  document.getElementById('modal-icon').textContent = type === 'ethics' ? '⚠' : '📋';
+  setText('modal-title', data.title);
+  setText('modal-body',  data.body);
+  document.getElementById('modal-score-wrap').classList.add('hidden');
+  document.getElementById('modal-layer').classList.add('visible');
+}
+
+// ── SKILLS ────────────────────────────────────────────────────────────────────
+function gainSkill(skill, amount) {
+  G.skills[skill] = Math.min(1, (G.skills[skill] || 0) + amount);
+  const el = document.getElementById(`skill-${skill}`);
+  if (el) el.style.width = (G.skills[skill] * 100) + '%';
+}
+
+// ── BIND ALL UI ───────────────────────────────────────────────────────────────
+function bindAll() {
+  // Action delegation
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-action]');
+    if (btn) handleAction(btn.dataset.action);
+    const close = e.target.closest('[data-close]');
+    if (close) closePanel(close.dataset.close);
+  });
+
+  // Tool tray
+  document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      G.activeTool = btn.dataset.tool;
+      if (btn.dataset.tool === 'notebook') {
+        document.getElementById('field-notebook').classList.toggle('visible');
+      }
+    });
+  });
+
+  bindKeyboard();
+}
+
+function handleAction(action) {
+  switch(action) {
+    case 'new-survey':      switchScreen('game'); break;
+    case 'open-catalog':    switchScreen('catalog'); break;
+    case 'open-reference':  switchScreen('reference'); break;
+    case 'back-to-menu':    switchScreen('menu'); break;
+    case 'export-catalog':  exportCatalog(); break;
+    case 'catalog-find':    openCatalogForm(); break;
+    case 'photograph-find':
+      if (G.activeFind) {
+        G.activeFind.artifact.photographed = true;
+        gainSkill('survey', 0.008);
+      }
+      break;
+    case 'pass-find':       closePanel('find-popup'); break;
+    case 'submit-catalog':  submitCatalogForm(); break;
+    case 'cancel-catalog':  closePanel('catalog-form'); break;
+    case 'save-notebook':   gainSkill('survey',0.005); closePanel('field-notebook'); break;
+    case 'close-modal':     closePanel('modal-layer'); break;
   }
 }
 
-function drawSurveyOverlay() {
-  const { ctx, surveyed } = state;
-  for (const key of surveyed) {
-    const [col, row] = key.split(',').map(Number);
-    ctx.strokeStyle = 'rgba(201,169,122,0.3)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(col * CELL_W + 1, row * CELL_H + 1, CELL_W - 2, CELL_H - 2);
-  }
+function closePanel(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('visible');
+  if (id === 'find-popup') el.style.display = 'none';
 }
 
-function drawArtifactGlints() {
-  const { ctx, artifacts, env } = state;
-  const sunMod = env?.sunAngle === 'sun_low' ? 1.4 : env?.sunAngle === 'sun_mid' ? 1.0 : 0.6;
-
-  for (const [key, arts] of artifacts.entries()) {
-    const [col, row] = key.split(',').map(Number);
-    for (const art of arts) {
-      if (!art.discovered) continue;
-      if (art.cataloged) continue;
-
-      const x = col * CELL_W + art.xPct * CELL_W;
-      const y = row * CELL_H + art.yPct * CELL_H;
-      const pulse = 0.5 + 0.5 * Math.sin(Date.now() / 600);
-
-      // Glint dot
-      ctx.save();
-      ctx.globalAlpha = (0.5 + 0.4 * pulse) * sunMod;
-      ctx.fillStyle = '#c9a97a';
-      ctx.shadowColor = '#c9a97a';
-      ctx.shadowBlur = 6;
-      ctx.beginPath();
-      ctx.arc(x, y, 3 + pulse, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Expanding ring
-      ctx.save();
-      ctx.globalAlpha = (1 - pulse) * 0.4;
-      ctx.strokeStyle = '#c9a97a';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.arc(x, y, (3 + pulse) * 2.5, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-  }
-}
-
-function drawPlayer() {
-  const { ctx, player } = state;
-  const x = player.col * CELL_W + CELL_W / 2;
-  const y = player.row * CELL_H + CELL_H / 2;
-
-  // Shadow
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,0.3)';
-  ctx.beginPath();
-  ctx.ellipse(x, y + 8, 10, 4, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
-  // Survey radius indicator
-  ctx.save();
-  ctx.globalAlpha = 0.1;
-  ctx.strokeStyle = '#c9a97a';
-  ctx.lineWidth = 1;
-  ctx.setLineDash([3, 3]);
-  ctx.beginPath();
-  ctx.arc(x, y, CELL_W * 1.2, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.restore();
-
-  // Player marker (field surveyor icon)
-  ctx.save();
-  ctx.fillStyle = '#e8dcc8';
-  ctx.strokeStyle = '#5c4433';
-  ctx.lineWidth = 2;
-  ctx.shadowColor = 'rgba(0,0,0,0.5)';
-  ctx.shadowBlur = 8;
-
-  // Body circle
-  ctx.beginPath();
-  ctx.arc(x, y - 2, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Feet/base
-  ctx.fillStyle = '#5c4433';
-  ctx.beginPath();
-  ctx.ellipse(x, y + 8, 7, 4, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Tiny compass icon on body
-  ctx.fillStyle = '#a07850';
-  ctx.font = '10px serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('◈', x, y - 2);
-
-  ctx.restore();
+function closeAllPanels() {
+  ['find-popup','catalog-form','field-notebook','modal-layer'].forEach(closePanel);
 }
 
 // ── CATALOG SCREEN ────────────────────────────────────────────────────────────
 function renderCatalogScreen() {
   const list = document.getElementById('catalog-list');
   const empty = document.getElementById('catalog-empty');
-
-  const entries = [
-    ...(state.catalog?.entries || []),
-    ...SAMPLE_ENTRIES
-  ];
-
-  if (entries.length === 0) {
-    list.innerHTML = '';
-    empty.style.display = 'block';
-    return;
-  }
-
-  empty.style.display = 'none';
+  const entries = [...(G.catalog?.entries||[]), ...SAMPLE_ENTRIES];
+  if (!entries.length) { list.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
   list.innerHTML = entries.map(e => `
-    <div class="catalog-entry">
-      <div class="catalog-entry-id">${e.find_id}</div>
+    <div class="cat-entry">
+      <div class="cat-id">${e.find_id}</div>
       <div>
-        <div class="catalog-entry-type">${e.typology || 'Unidentified Lithic'}</div>
-        <div class="catalog-entry-meta">
+        <div class="cat-type">${e.typology || 'Unidentified Lithic'}</div>
+        <div class="cat-meta">
           ${e.provenience?.grid_cell || e.grid_cell || '—'} &nbsp;·&nbsp;
           ${e.material?.type || e.material || '—'} &nbsp;·&nbsp;
-          ${e.measurements_mm?.length || e.length_mm || '?'}mm ×
-          ${e.measurements_mm?.width || e.width_mm || '?'}mm<br>
-          ${e.cultural_attribution || '—'}<br>
+          ${e.measurements_mm?.length || e.length_mm || '?'}mm long<br>
+          ${e.cultural_attribution || '—'} &nbsp;·&nbsp;
           ${new Date(e.timestamp).toLocaleDateString()}
         </div>
-        ${e.curator_review ? `<div style="margin-top:6px;font-family:monospace;font-size:10px;color:#7a6048">
-          Score: ${e.curator_review.score}/100
-        </div>` : ''}
       </div>
-      <span class="catalog-entry-badge">${e.material?.condition || e.condition || '—'}</span>
+      ${e.curator_review ? `<div class="cat-score">${e.curator_review.score}<small>/ 100</small></div>` : '<div></div>'}
     </div>
   `).join('');
 }
 
 // ── REFERENCE SCREEN ──────────────────────────────────────────────────────────
 function renderReferenceScreen() {
-  const content = document.getElementById('reference-content');
-  content.innerHTML = REFERENCES.map(section => `
-    <div class="ref-section">
-      <h3>${section.section}</h3>
-      ${section.entries.map(entry => `
-        <div class="ref-entry">
-          <h4>${entry.title}</h4>
-          <p>${entry.description}</p>
-          <div class="ref-meta">
-            ${entry.organization} &nbsp;·&nbsp; ${entry.type}
-            ${entry.url ? `&nbsp;·&nbsp; <a href="${entry.url}" target="_blank" rel="noopener" style="color:#a07850">${entry.url}</a>` : ''}
+  document.getElementById('reference-content').innerHTML = REFERENCES.map(sec => `
+    <div class="ref-sec">
+      <div class="ref-sec-title">${sec.section}</div>
+      ${sec.entries.map(e => `
+        <div class="ref-e">
+          <div class="ref-e-title">${e.title}</div>
+          <div class="ref-e-desc">${e.description}</div>
+          <div class="ref-e-meta">
+            ${e.organization} &nbsp;·&nbsp; ${e.type}
+            ${e.url ? `&nbsp;·&nbsp; <a href="${e.url}" target="_blank" rel="noopener">${e.url}</a>` : ''}
           </div>
         </div>
       `).join('')}
@@ -679,11 +564,14 @@ function renderReferenceScreen() {
 
 // ── EXPORT ────────────────────────────────────────────────────────────────────
 function exportCatalog() {
-  if (!state.catalog) return;
-  const json = state.catalog.exportJSON();
-  const blob = new Blob([json], { type: 'application/json' });
+  if (!G.catalog) return;
+  const blob = new Blob([G.catalog.exportJSON()], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `noah-catalog-${new Date().toISOString().slice(0,10)}.json`;
   a.click();
 }
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+const setText    = (id, v) => { const el=document.getElementById(id); if(el) el.textContent=v; };
+const setAttr    = (id, a, v) => { const el=document.getElementById(id); if(el) el.setAttribute(a,v); };
