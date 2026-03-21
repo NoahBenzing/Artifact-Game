@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NOAH — Northern Oklahoma Arrowhead Hunting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,900;1,400;1,600&family=DM+Mono:wght@300;400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap"/>
+<style>
+:root{
+  --ink:#0d0906;--soil:#1a120a;--soil2:#261a10;--clay:#5c3e26;--amber:#c47a3a;--amber2:#d4955a;--amber3:#e8b87a;--gold:#c9a055;--gold2:#d4b070;
+  --stone:#8a7a68;--stone2:#b0a090;--lime:#d8ceba;--bone:#f5edda;--river:#2a4a5a;--river2:#4a7a90;--scrub:#2e4020;--grass:#4a5e30;
+  --find:#e8c878;--pbg:rgba(13,9,6,0.96);--pb:rgba(201,160,85,0.18);--ibg:rgba(255,255,255,0.05);--ib:rgba(201,160,85,0.22);
+  --fd:'Playfair Display',Georgia,serif;--fb:'Lora',Georgia,serif;--fm:'DM Mono','Courier New',monospace;
+  --enat:cubic-bezier(.25,.46,.45,.94);--eexp:cubic-bezier(.16,1,.3,1);--espring:cubic-bezier(.34,1.56,.64,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden}
+button{cursor:pointer;border:none;background:none;font:inherit}
+input,select,textarea{font:inherit}
+body{background:var(--ink);font-family:var(--fb);color:var(--bone);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--clay);border-radius:2px}
+
+/* ── SCREENS ── */
+.scr{position:absolute;inset:0;display:none;overflow:hidden}
+.scr.on{display:flex}
+
+/* ── LOADING ── */
+#sl{background:var(--ink);align-items:center;justify-content:center;flex-direction:column}
+#sl-glow{position:absolute;bottom:20%;left:50%;transform:translateX(-50%);width:400px;height:200px;background:radial-gradient(ellipse,rgba(196,122,58,.15) 0%,transparent 70%);pointer-events:none}
+.li{position:relative;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px}
+.li-mark{font-family:var(--fm);font-size:9px;letter-spacing:10px;color:var(--amber);text-transform:uppercase;opacity:.5;animation:markb 3s ease-in-out infinite}
+@keyframes markb{50%{opacity:.9;letter-spacing:14px}}
+.li-title{font-family:var(--fd);font-size:64px;font-weight:900;letter-spacing:4px;color:var(--bone);line-height:.95;text-shadow:0 0 80px rgba(201,160,85,.2)}
+.li-title em{font-style:italic;color:var(--amber2)}
+.li-sub{font-family:var(--fm);font-size:9px;letter-spacing:5px;color:var(--amber);text-transform:uppercase;opacity:.6}
+.li-track{width:240px;height:1px;background:rgba(201,160,85,.15);position:relative;margin-top:6px}
+.li-bar{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8b4513,var(--gold2));width:0%;transition:width .5s var(--eexp);box-shadow:0 0 16px var(--gold)}
+.li-stat{font-family:var(--fm);font-size:8px;letter-spacing:2px;color:var(--stone);text-transform:uppercase;height:12px}
+
+/* ── MENU ── */
+#sm{flex-direction:column;align-items:center;justify-content:center;background:var(--ink)}
+#mbg{position:absolute;inset:0;width:100%;height:100%}
+#mvig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 65%,transparent 15%,rgba(13,9,6,.88) 65%);pointer-events:none}
+.mi{position:relative;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center}
+.mi-ey{font-family:var(--fm);font-size:8px;letter-spacing:8px;color:var(--amber);text-transform:uppercase;opacity:.6;margin-bottom:14px;animation:fup 1s var(--eexp) .2s both}
+.mi-t{font-family:var(--fd);font-size:clamp(60px,9vw,110px);font-weight:900;line-height:.9;letter-spacing:-2px;color:var(--bone);text-shadow:0 0 100px rgba(201,160,85,.2),0 2px 4px rgba(0,0,0,.9);animation:fup 1s var(--eexp) .4s both}
+.mi-t em{font-style:italic;color:var(--amber2)}
+.mi-rule{width:60px;height:1px;background:linear-gradient(90deg,transparent,var(--amber),transparent);margin:24px auto;animation:fin 1s var(--eexp) .7s both}
+.mi-tag{font-family:var(--fb);font-size:13px;font-style:italic;color:var(--stone2);max-width:340px;line-height:1.8;animation:fup 1s var(--eexp) .85s both;margin-bottom:34px}
+.mi-nav{display:flex;flex-direction:column;gap:7px;min-width:250px;animation:fup 1s var(--eexp) 1s both}
+.mbtn{position:relative;padding:13px 32px;font-family:var(--fm);font-size:9px;font-weight:500;letter-spacing:4px;text-transform:uppercase;color:var(--stone2);border-radius:2px;overflow:hidden;transition:color .3s var(--enat),letter-spacing .3s var(--enat)}
+.mbtn::before{content:'';position:absolute;inset:0;background:rgba(201,160,85,.06);border:1px solid rgba(201,160,85,.14);transition:all .3s var(--enat)}
+.mbtn:hover{color:var(--bone);letter-spacing:5px}
+.mbtn:hover::before{background:rgba(201,160,85,.12);border-color:rgba(201,160,85,.35)}
+.mbtn.p{color:var(--ink)}
+.mbtn.p::before{background:linear-gradient(135deg,var(--amber2),#8b4513);border-color:var(--amber)}
+.mbtn.p:hover::before{background:linear-gradient(135deg,var(--gold2),var(--amber));box-shadow:0 0 24px rgba(201,160,85,.25)}
+.mi-leg{font-family:var(--fm);font-size:7px;letter-spacing:1px;color:var(--clay);max-width:380px;line-height:2.2;margin-top:34px;animation:fin 1.2s var(--eexp) 1.3s both}
+@keyframes fup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+
+/* ── ONBOARDING OVERLAY ── */
+#onboard{position:absolute;inset:0;background:rgba(13,9,6,.97);z-index:500;display:none;align-items:center;justify-content:center;backdrop-filter:blur(12px)}
+#onboard.on{display:flex}
+.ob-card{background:var(--pbg);border:1px solid var(--pb);border-radius:8px;padding:40px 48px;max-width:560px;width:90%;animation:modal-pop .5s var(--espring)}
+.ob-step{font-family:var(--fm);font-size:7px;letter-spacing:4px;text-transform:uppercase;color:var(--amber);opacity:.55;margin-bottom:12px}
+.ob-title{font-family:var(--fd);font-size:26px;font-weight:600;color:var(--bone);margin-bottom:12px}
+.ob-body{font-family:var(--fb);font-size:13.5px;color:var(--stone2);line-height:1.85;margin-bottom:24px}
+.ob-body strong{color:var(--amber3);font-style:normal}
+.ob-dots{display:flex;gap:6px;margin-bottom:22px}
+.ob-dot{width:6px;height:6px;border-radius:50%;background:rgba(201,160,85,.2)}
+.ob-dot.act{background:var(--amber);box-shadow:0 0 6px var(--gold)}
+.ob-actions{display:flex;gap:8px;justify-content:flex-end}
+
+/* ── TOOLTIP ── */
+.tip{position:relative}
+.tip:hover .tip-box{display:block}
+.tip-box{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:rgba(13,9,6,.97);border:1px solid rgba(201,160,85,.25);border-radius:4px;padding:8px 12px;min-width:180px;max-width:260px;z-index:300;pointer-events:none}
+.tip-short{font-family:var(--fm);font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:var(--amber);margin-bottom:4px}
+.tip-long{font-family:var(--fb);font-size:11px;color:var(--stone2);line-height:1.6}
+
+/* ── GAME ── */
+#sg{flex-direction:column;background:var(--soil)}
+#gc{position:absolute;top:0;left:0;width:100%;height:100%;cursor:crosshair}
+
+/* HUD */
+#hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
+#hud-top{display:flex;pointer-events:auto}
+.hc{display:flex;flex-direction:column;gap:2px;padding:10px 18px;background:rgba(13,9,6,.85);backdrop-filter:blur(16px) saturate(.7);border-right:1px solid rgba(201,160,85,.07);border-bottom:1px solid rgba(201,160,85,.1)}
+.hl{font-family:var(--fm);font-size:7px;letter-spacing:3px;text-transform:uppercase;color:var(--amber);opacity:.55}
+.hv{font-family:var(--fm);font-size:12px;color:var(--lime);letter-spacing:.5px}
+.hv.b{color:var(--amber3)}
+#hud-cond{background:rgba(13,9,6,.65);backdrop-filter:blur(8px);border-bottom:1px solid rgba(201,160,85,.06);padding:5px 18px;display:flex;align-items:center;gap:16px;pointer-events:auto}
+.ct{display:flex;align-items:center;gap:5px;font-family:var(--fm);font-size:7px;letter-spacing:2px;text-transform:uppercase;color:var(--stone)}
+.cd{width:4px;height:4px;border-radius:50%;background:var(--stone)}
+.cd.gr{background:var(--gold2);box-shadow:0 0 5px var(--gold)}
+.cd.go{background:#80aa60;box-shadow:0 0 5px #60aa40}
+.cd.po{background:#aa6050}
+#hud-bot{display:flex;align-items:flex-end;justify-content:space-between;pointer-events:auto;background:linear-gradient(to top,rgba(13,9,6,.92) 0%,transparent 100%)}
+
+/* Tool tray */
+#ttray{display:flex;padding:12px 16px;align-items:flex-end;gap:1px}
+.tb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 13px;background:rgba(13,9,6,.88);backdrop-filter:blur(16px);border-top:1px solid rgba(201,160,85,.1);border-right:1px solid rgba(201,160,85,.05);color:var(--stone);font-family:var(--fm);font-size:7px;letter-spacing:1.5px;text-transform:uppercase;transition:all .2s var(--enat);min-width:52px;position:relative;overflow:hidden}
+.ti{font-size:16px;line-height:1}
+.tb::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--amber);transform:scaleX(0);transition:transform .25s var(--enat)}
+.tb:hover{color:var(--stone2);background:rgba(26,18,10,.95)}
+.tb:hover::after{transform:scaleX(.5)}
+.tb.act{color:var(--amber3);background:rgba(26,18,10,.98);border-top-color:rgba(201,160,85,.25)}
+.tb.act::after{transform:scaleX(1)}
+
+/* Skills */
+#sbar{display:flex;flex-direction:column;gap:5px;padding:12px 20px;background:rgba(13,9,6,.88);backdrop-filter:blur(16px);border-top:1px solid rgba(201,160,85,.1);border-left:1px solid rgba(201,160,85,.05);min-width:170px}
+.sr{display:flex;align-items:center;gap:10px}
+.sn{font-family:var(--fm);font-size:7px;letter-spacing:2px;text-transform:uppercase;color:var(--stone);min-width:50px;text-align:right}
+.st{flex:1;height:1px;background:rgba(255,255,255,.07);border-radius:1px;position:relative}
+.sf{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8b4513,var(--gold2));border-radius:1px;transition:width .7s var(--eexp)}
+.sf::after{content:'';position:absolute;right:-2px;top:-2px;width:5px;height:5px;border-radius:50%;background:var(--gold2);box-shadow:0 0 8px var(--gold)}
+
+/* Wildlife */
+#wlt{position:absolute;top:76px;right:16px;background:rgba(13,9,6,.92);backdrop-filter:blur(16px);border:1px solid rgba(201,160,85,.15);border-radius:4px;padding:10px 14px;display:flex;align-items:flex-start;gap:10px;max-width:250px;opacity:0;transform:translateX(16px);transition:all .5s var(--eexp);pointer-events:none;z-index:50}
+#wlt.on{opacity:1;transform:translateX(0)}
+#wli{font-size:20px;margin-top:1px}
+#wlt-t{font-family:var(--fb);font-size:11px;font-style:italic;color:var(--stone2);line-height:1.5}
+#wlt-t strong{display:block;font-family:var(--fm);font-style:normal;font-size:7px;letter-spacing:2.5px;text-transform:uppercase;color:var(--amber);font-weight:400;margin-bottom:3px;opacity:.7}
+
+/* Find popup */
+#fp{position:absolute;left:16px;bottom:80px;width:316px;background:var(--pbg);backdrop-filter:blur(24px) saturate(.5);border:1px solid var(--pb);border-radius:8px;overflow:hidden;display:none;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.65),inset 0 1px 0 rgba(201,160,85,.1);z-index:80}
+#fp.on{display:flex;animation:sup .4s var(--eexp)}
+@keyframes sup{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.fph{display:flex;align-items:center;gap:10px;padding:13px 14px 11px;background:linear-gradient(135deg,rgba(201,160,85,.1),transparent);border-bottom:1px solid rgba(201,160,85,.1)}
+.fpb{width:26px;height:26px;border-radius:50%;background:rgba(201,160,85,.12);border:1px solid rgba(201,160,85,.28);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.fpe{font-family:var(--fm);font-size:7px;letter-spacing:3px;text-transform:uppercase;color:var(--amber);opacity:.65}
+.fpt{font-family:var(--fd);font-size:14px;color:var(--bone)}
+.fpc{margin-left:auto;padding:4px;color:var(--stone);font-size:16px;border-radius:2px;transition:all .15s;line-height:1}
+.fpc:hover{background:rgba(255,255,255,.06);color:var(--bone)}
+.fpv{height:96px;position:relative;background:linear-gradient(135deg,rgba(92,62,38,.2),rgba(26,48,64,.15));display:flex;align-items:center;justify-content:center;overflow:hidden}
+.fpg{font-size:38px;filter:drop-shadow(0 4px 16px rgba(0,0,0,.7));animation:flt 3s ease-in-out infinite;position:relative;z-index:1}
+@keyframes flt{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.fpcue{position:absolute;bottom:8px;right:10px;font-family:var(--fm);font-size:7px;letter-spacing:2px;text-transform:uppercase;color:var(--find);opacity:.75}
+.fpm{padding:10px 14px}
+.fmr{display:flex;justify-content:space-between;align-items:baseline;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);gap:10px}
+.fmr:last-child{border-bottom:none}
+.fmk{font-family:var(--fm);font-size:7px;letter-spacing:2px;text-transform:uppercase;color:var(--stone);flex-shrink:0}
+.fmv{font-family:var(--fb);font-size:12px;color:var(--lime);text-align:right}
+.idw{margin:0 10px 10px}
+.idh{font-family:var(--fm);font-size:7px;letter-spacing:3px;text-transform:uppercase;color:var(--amber);opacity:.55;padding:6px 10px;background:rgba(201,160,85,.05);border:1px solid rgba(201,160,85,.1);border-bottom:none;border-radius:4px 4px 0 0}
+.idb{border:1px solid rgba(201,160,85,.1);border-radius:0 0 4px 4px;overflow:hidden}
+.idr{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.04)}
+.idr:last-child{border-bottom:none}
+.idp{font-family:var(--fm);font-size:11px;font-weight:500;color:var(--amber3);min-width:32px}
+.idp.dim{color:var(--stone)}
+.idt{font-family:var(--fd);font-size:13px;color:var(--lime)}
+.idn{font-family:var(--fb);font-size:10px;font-style:italic;color:var(--stone);margin-top:2px;line-height:1.4}
+.fa{display:flex;gap:5px;padding:8px 10px 10px}
+.act{flex:1;padding:9px 10px;font-family:var(--fm);font-size:7px;letter-spacing:2px;text-transform:uppercase;text-align:center;border-radius:2px;transition:all .2s var(--enat)}
+.act.p{background:linear-gradient(135deg,var(--amber2),#8b4513);color:var(--ink);font-weight:500;box-shadow:0 2px 8px rgba(196,122,58,.28)}
+.act.p:hover{background:linear-gradient(135deg,var(--gold2),var(--amber));box-shadow:0 4px 16px rgba(196,122,58,.4);transform:translateY(-1px)}
+.act.s{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:var(--stone)}
+.act.s:hover{background:rgba(255,255,255,.08);color:var(--stone2)}
+.act.g{color:var(--stone);border:1px solid transparent}
+.act.g:hover{color:var(--stone2)}
+
+/* Catalog form */
+#cf{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(92vw,680px);max-height:88vh;background:var(--pbg);backdrop-filter:blur(24px);border:1px solid var(--pb);border-radius:8px;overflow:hidden;display:none;flex-direction:column;box-shadow:0 40px 100px rgba(0,0,0,.75);z-index:100}
+#cf.on{display:flex;animation:sup .4s var(--eexp)}
+.ph{display:flex;align-items:center;gap:10px;padding:15px 20px;background:linear-gradient(135deg,rgba(201,160,85,.09),transparent);border-bottom:1px solid var(--pb);flex-shrink:0}
+.pht{font-family:var(--fd);font-size:17px;color:var(--bone);flex:1}
+.phs{font-family:var(--fm);font-size:7px;letter-spacing:3px;text-transform:uppercase;color:var(--amber);opacity:.55;margin-top:2px}
+.px{width:26px;height:26px;display:flex;align-items:center;justify-content:center;color:var(--stone);font-size:17px;border-radius:2px;transition:all .15s}
+.px:hover{background:rgba(255,255,255,.06);color:var(--bone)}
+.fscroll{flex:1;overflow-y:auto;padding:18px 22px}
+.fsec{margin-bottom:20px}
+.fsl{font-family:var(--fm);font-size:7px;letter-spacing:4px;text-transform:uppercase;color:var(--amber);opacity:.55;padding-bottom:7px;margin-bottom:11px;border-bottom:1px solid rgba(201,160,85,.1)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.fgrid .full{grid-column:1/-1}
+.ff{display:flex;flex-direction:column;gap:4px}
+.ff label{font-family:var(--fm);font-size:7px;letter-spacing:2px;text-transform:uppercase;color:var(--stone)}
+.ff input,.ff select,.ff textarea{background:var(--ibg);border:1px solid var(--ib);border-radius:2px;padding:7px 10px;color:var(--lime);font-family:var(--fm);font-size:12px;outline:none;transition:border-color .2s}
+.ff input:focus,.ff select:focus,.ff textarea:focus{border-color:rgba(201,160,85,.5)}
+.ff input[readonly]{opacity:.45;cursor:not-allowed}
+.ff textarea{resize:vertical;min-height:60px;line-height:1.7}
+.ff select option{background:var(--soil)}
+.ff{background:transparent}
+.ffot{padding:13px 22px;border-top:1px solid var(--pb);background:rgba(0,0,0,.25);flex-shrink:0;display:flex;gap:7px;justify-content:flex-end}
+.btn{padding:9px 22px;font-family:var(--fm);font-size:8px;letter-spacing:3px;text-transform:uppercase;border-radius:2px;transition:all .2s var(--enat)}
+.btn.p{background:linear-gradient(135deg,var(--amber2),#8b4513);color:var(--ink);font-weight:500;box-shadow:0 2px 8px rgba(196,122,58,.25)}
+.btn.p:hover{box-shadow:0 4px 16px rgba(196,122,58,.4);transform:translateY(-1px)}
+.btn.g{color:var(--stone);border:1px solid rgba(255,255,255,.08)}
+.btn.g:hover{color:var(--stone2);background:rgba(255,255,255,.04)}
+
+/* Notebook */
+#nb{position:absolute;right:16px;bottom:80px;width:290px;background:var(--pbg);backdrop-filter:blur(20px);border:1px solid var(--pb);border-radius:8px;overflow:hidden;display:none;flex-direction:column;max-height:380px;z-index:80;box-shadow:0 24px 60px rgba(0,0,0,.65)}
+#nb.on{display:flex;animation:sup .4s var(--eexp)}
+#nba{flex:1;padding:14px 16px;background:transparent;border:none;color:var(--lime);font-family:var(--fb);font-size:13px;resize:none;outline:none;min-height:160px;line-height:2.1;background-image:repeating-linear-gradient(transparent,transparent 32px,rgba(201,160,85,.05) 32px,rgba(201,160,85,.05) 33px)}
+#nba::placeholder{color:var(--clay);font-style:italic}
+
+/* Modal */
+.ml{position:absolute;inset:0;background:rgba(13,9,6,.92);backdrop-filter:blur(10px);z-index:200;display:none;align-items:center;justify-content:center}
+.ml.on{display:flex}
+.mc{background:var(--pbg);border:1px solid var(--pb);border-radius:8px;padding:40px 44px;max-width:500px;width:90%;text-align:center;box-shadow:0 40px 100px rgba(0,0,0,.75);animation:modal-pop .5s var(--espring)}
+@keyframes modal-pop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+.mi2{font-size:36px;margin-bottom:14px}
+.mt{font-family:var(--fd);font-size:20px;font-weight:600;color:var(--bone);margin-bottom:10px}
+.mb{font-family:var(--fb);font-size:13px;color:var(--stone2);line-height:1.9;margin-bottom:22px}
+.fbl{display:block;text-align:left;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:12px}
+.msc{font-family:var(--fd);font-size:42px;font-weight:900;color:var(--amber3);line-height:1;margin-bottom:6px}
+.msc small{font-size:13px;color:var(--stone);font-family:var(--fm);letter-spacing:2px}
+
+/* Catalog / ref screens */
+#scat,#sref{flex-direction:column;overflow:hidden;background:var(--soil)}
+.shdr{display:flex;align-items:center;gap:16px;padding:18px 32px;background:rgba(13,9,6,.7);backdrop-filter:blur(12px);border-bottom:1px solid rgba(201,160,85,.1);flex-shrink:0}
+.shtit{font-family:var(--fd);font-size:20px;font-style:italic;color:var(--bone);flex:1}
+.bk{font-family:var(--fm);font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--stone);padding:7px 0;transition:color .2s}
+.bk:hover{color:var(--amber3)}
+.sbody{flex:1;overflow-y:auto;padding:28px 32px}
+.ce{display:grid;grid-template-columns:90px 1fr auto;gap:0 18px;padding:18px 22px;background:rgba(255,255,255,.018);border:1px solid rgba(201,160,85,.09);border-radius:4px;margin-bottom:10px;transition:all .2s;align-items:start}
+.ce:hover{background:rgba(255,255,255,.03);border-color:rgba(201,160,85,.2)}
+.ceid{font-family:var(--fm);font-size:8px;letter-spacing:.5px;color:var(--stone);line-height:1.6;word-break:break-all}
+.cety{font-family:var(--fd);font-size:16px;color:var(--bone);margin-bottom:4px}
+.ceme{font-family:var(--fm);font-size:8px;letter-spacing:.5px;color:var(--stone);line-height:2}
+.cesc{font-family:var(--fd);font-size:20px;color:var(--amber3);text-align:right}
+.cesc small{display:block;font-family:var(--fm);font-size:7px;letter-spacing:2px;color:var(--stone);margin-top:2px}
+.empty{text-align:center;padding:80px 24px;font-family:var(--fd);font-size:16px;font-style:italic;color:var(--clay)}
+.rsec{margin-bottom:38px;max-width:700px}
+.rstit{font-family:var(--fm);font-size:8px;letter-spacing:5px;text-transform:uppercase;color:var(--amber);opacity:.55;margin-bottom:14px;padding-bottom:9px;border-bottom:1px solid rgba(201,160,85,.12)}
+.re{padding:13px 0 13px 16px;border-left:2px solid rgba(201,160,85,.12);margin-bottom:12px;transition:border-color .2s}
+.re:hover{border-left-color:rgba(201,160,85,.38)}
+.ret{font-family:var(--fd);font-size:14px;color:var(--bone);margin-bottom:3px}
+.red{font-family:var(--fb);font-size:12px;color:var(--stone);line-height:1.7}
+.rem{font-family:var(--fm);font-size:7px;letter-spacing:1px;color:var(--amber);opacity:.45;margin-top:4px}
+.rem a{color:var(--amber);text-decoration:none}
+.rem a:hover{opacity:1;text-decoration:underline}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ══ LOADING ════════════════════════════════════════════════════════════════ -->
+<div id="sl" class="scr on">
+  <div id="sl-glow"></div>
+  <div class="li">
+    <div class="li-mark">Surface Survey · Northern Oklahoma · Kay County</div>
+    <h1 class="li-title">N<em>OAH</em></h1>
+    <p class="li-sub">Northern Oklahoma Arrowhead Hunting</p>
+    <div class="li-track"><div id="lbar" class="li-bar"></div></div>
+    <p id="lstat" class="li-stat">Initializing…</p>
+  </div>
+</div>
+
+<!-- ══ ONBOARDING ══════════════════════════════════════════════════════════════ -->
+<div id="onboard" class="ml">
+  <div class="ob-card">
+    <div class="ob-step" id="ob-step">Step 1 of 5</div>
+    <div class="ob-title" id="ob-title">Welcome to NOAH</div>
+    <div class="ob-body" id="ob-body"></div>
+    <div class="ob-dots" id="ob-dots"></div>
+    <div class="ob-actions">
+      <button class="btn g" id="ob-skip">Skip Tour</button>
+      <button class="btn p" id="ob-next">Continue →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MENU ══════════════════════════════════════════════════════════════════ -->
+<div id="sm" class="scr">
+  <canvas id="mbg"></canvas>
+  <div id="mvig"></div>
+  <div class="mi">
+    <p class="mi-ey">Arkansas River · Kay County · Ponca City Region</p>
+    <h1 class="mi-t">N<em>OAH</em></h1>
+    <div class="mi-rule"></div>
+    <p class="mi-tag">Walk the river terraces. Read the gravel bars.<br>Document what the earth reveals.</p>
+    <nav class="mi-nav">
+      <button class="mbtn p" data-go="game">▶ Begin Survey</button>
+      <button class="mbtn" data-go="cat">Field Catalog</button>
+      <button class="mbtn" data-go="ref">Reference Library</button>
+      <button class="mbtn" data-act="tour">How to Play</button>
+    </nav>
+    <p class="mi-leg">Surface survey only · No digging · No collecting · Leave everything in place<br>Respect tribal sovereignty and all applicable federal and state law</p>
+  </div>
+</div>
+
+<!-- ══ GAME ══════════════════════════════════════════════════════════════════ -->
+<div id="sg" class="scr">
+  <canvas id="gc"></canvas>
+
+  <div id="hud">
+    <div>
+      <div id="hud-top">
+        <div class="hc tip">
+          <span class="hl">GPS Position</span>
+          <span class="hv" id="h-gps">36.7231°N 97.0842°W</span>
+          <div class="tip-box"><div class="tip-short">GPS coordinates</div><div class="tip-long">Device GPS position; used to geolocate photos and catalog entries.</div></div>
+        </div>
+        <div class="hc tip">
+          <span class="hl">Local Time</span>
+          <span class="hv b" id="h-time">07:22 AM</span>
+          <div class="tip-box"><div class="tip-short">Survey time</div><div class="tip-long">Time of day controls sun angle, which directly affects edge-shine detection.</div></div>
+        </div>
+        <div class="hc tip">
+          <span class="hl">Grid Cell</span>
+          <span class="hv" id="h-grid">A-01</span>
+          <div class="tip-box"><div class="tip-short">Grid cell ID</div><div class="tip-long">Current cell (col/row). All finds auto-tag to this cell ID.</div></div>
+        </div>
+        <div class="hc tip">
+          <span class="hl">Terrain</span>
+          <span class="hv" id="h-terr">—</span>
+          <div class="tip-box"><div class="tip-short">Terrain type</div><div class="tip-long">Affects artifact type probabilities and surface visibility conditions.</div></div>
+        </div>
+        <div class="hc tip">
+          <span class="hl">Cataloged</span>
+          <span class="hv b" id="h-count">0</span>
+          <div class="tip-box"><div class="tip-short">Finds cataloged</div><div class="tip-long">Number of entries submitted to the Field Catalog this session.</div></div>
+        </div>
+      </div>
+      <div id="hud-cond">
+        <div class="ct"><div class="cd" id="dl"></div><span id="tl">—</span></div>
+        <div class="ct"><div class="cd" id="ds"></div><span id="ts">—</span></div>
+        <div class="ct"><div class="cd" id="dv"></div><span id="tv">—</span></div>
+      </div>
+    </div>
+    <div id="hud-bot">
+      <div id="ttray">
+        <div class="tb act tip" data-tool="scan"><span class="ti">👁</span>Scan
+          <div class="tip-box"><div class="tip-short">Start a survey action</div><div class="tip-long">Scan mode: move through cells to detect surface finds. Low-angle light gives best results.</div></div>
+        </div>
+        <div class="tb tip" data-tool="lens"><span class="ti">🔍</span>Lens
+          <div class="tip-box"><div class="tip-short">Hand lens (10×)</div><div class="tip-long">Examine edge detail, flake scars, and cortex. Increases identification confidence.</div></div>
+        </div>
+        <div class="tb tip" data-tool="notebook"><span class="ti">📓</span>Notes
+          <div class="tip-box"><div class="tip-short">Field notebook</div><div class="tip-long">Record observations, transect notes, and context descriptions. Builds survey skill.</div></div>
+        </div>
+        <div class="tb tip" data-tool="camera"><span class="ti">📷</span>Photo
+          <div class="tip-box"><div class="tip-short">Capture photo with scale</div><div class="tip-long">Photograph finds with scale reference. GPS and time saved automatically.</div></div>
+        </div>
+        <div class="tb tip" data-tool="gps"><span class="ti">📍</span>GPS
+          <div class="tip-box"><div class="tip-short">Mark GPS waypoint</div><div class="tip-long">Record current position as a waypoint. All catalog entries auto-use current GPS.</div></div>
+        </div>
+      </div>
+      <div id="sbar">
+        <div class="sr"><span class="sn">Survey</span><div class="st"><div class="sf" id="sk-survey" style="width:12%"></div></div></div>
+        <div class="sr"><span class="sn">ID</span><div class="st"><div class="sf" id="sk-id" style="width:0%"></div></div></div>
+        <div class="sr"><span class="sn">Geology</span><div class="st"><div class="sf" id="sk-geo" style="width:0%"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wildlife ticker -->
+  <div id="wlt"><span id="wli">🦌</span><div id="wlt-t"><strong>Wildlife</strong>—</div></div>
+
+  <!-- Find popup -->
+  <div id="fp">
+    <div class="fph">
+      <div class="fpb" id="fp-b">◈</div>
+      <div><div class="fpe">Possible Surface Find</div><div class="fpt" id="fp-t">Investigating…</div></div>
+      <button class="fpc" data-cl="fp">×</button>
+    </div>
+    <div class="fpv"><div class="fpg" id="fp-g">🪨</div><div class="fpcue" id="fp-cue">—</div></div>
+    <div class="fpm">
+      <div class="fmr"><span class="fmk">Material</span><span class="fmv" id="fp-mat">—</span></div>
+      <div class="fmr"><span class="fmk">Est. Size</span><span class="fmv" id="fp-sz">—</span></div>
+      <div class="fmr"><span class="fmk">Context</span><span class="fmv" id="fp-ctx">—</span></div>
+      <div class="fmr"><span class="fmk">Patina</span><span class="fmv" id="fp-pat">—</span></div>
+    </div>
+    <div class="idw"><div class="idh">Identification Assistant</div><div class="idb" id="id-sug"></div></div>
+    <div class="fa">
+      <button class="act p" data-act="catalog">Catalog Find</button>
+      <button class="act s" data-act="photo">📷 Photo</button>
+      <button class="act g" data-cl="fp">Leave</button>
+    </div>
+  </div>
+
+  <!-- Catalog form -->
+  <div id="cf">
+    <div class="ph">
+      <div><div class="pht">New Catalog Entry</div><div class="phs">Field Documentation · NOAH Survey System</div></div>
+      <button class="px" data-cl="cf">×</button>
+    </div>
+    <div class="fscroll">
+      <div class="fsec"><div class="fsl">Provenience</div>
+        <div class="fgrid">
+          <div class="ff"><label>Find ID</label><input id="ci" readonly/></div>
+          <div class="ff"><label>Date / Time</label><input id="cdt" readonly/></div>
+          <div class="ff"><label>GPS Latitude</label><input id="clat" type="number" step="0.0001"/></div>
+          <div class="ff"><label>GPS Longitude</label><input id="clon" type="number" step="0.0001"/></div>
+          <div class="ff"><label>Grid Cell</label><input id="cgr"/></div>
+          <div class="ff full"><label>Site Description</label><textarea id="csite" placeholder="Gravel bar, terrace, plowed field, cutbank…"></textarea></div>
+        </div>
+      </div>
+      <div class="fsec"><div class="fsl">Typology &amp; Attribution</div>
+        <div class="fgrid">
+          <div class="ff tip"><label>Typology</label><input id="ctyp" placeholder="e.g. Dalton, Scallorn…"/>
+            <div class="tip-box" style="bottom:auto;top:calc(100% + 6px)"><div class="tip-short">Artifact type</div><div class="tip-long">Select closest typology. Use Reference Library for examples and diagnostic features.</div></div>
+          </div>
+          <div class="ff"><label>Cultural Attribution</label><select id="ccul">
+            <option>Unknown</option><option>Paleoindian (13,000–8,000 BP)</option><option>Early Archaic (8,000–5,000 BP)</option><option>Middle Archaic (5,000–3,000 BP)</option><option>Late Archaic (3,000–2,000 BP)</option><option>Woodland (2,000–1,000 BP)</option><option>Plains Village / Late Prehistoric (1,000–500 BP)</option>
+          </select></div>
+        </div>
+      </div>
+      <div class="fsec"><div class="fsl">Material Description</div>
+        <div class="fgrid">
+          <div class="ff tip"><label>Raw Material</label><select id="cmat">
+            <option>Kay County chert</option><option>Ogallala chert</option><option>Florence A chert</option><option>Novaculite</option><option>Quartzite</option><option>Unknown chert</option><option>Other</option>
+          </select><div class="tip-box" style="bottom:auto;top:calc(100% + 6px)"><div class="tip-short">Material / raw material</div><div class="tip-long">Choose the material to help with preservation and typology suggestions.</div></div></div>
+          <div class="ff"><label>Condition</label><select id="ccon">
+            <option>Complete</option><option>Proximal fragment</option><option>Medial fragment</option><option>Distal fragment</option><option>Broken base</option><option>Debitage — primary flake</option><option>Debitage — secondary flake</option><option>Debitage — tertiary flake</option><option>Preform</option><option>Core</option>
+          </select></div>
+          <div class="ff"><label>Patina</label><select id="cpat">
+            <option>None</option><option>Light chalky</option><option>Heavy chalky white</option><option>River polish</option><option>Differential (one face)</option><option>Heat-altered (reddish)</option>
+          </select></div>
+          <div class="ff tip"><label>Cortex %</label><input id="ccor" type="number" min="0" max="100" step="5"/>
+            <div class="tip-box" style="bottom:auto;top:calc(100% + 6px)"><div class="tip-short">Cortex amount</div><div class="tip-long">Estimate cortex percentage; helps infer reduction stage and raw material source.</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="fsec"><div class="fsl">Measurements (mm)</div>
+        <div class="fgrid">
+          <div class="ff tip"><label>Length</label><input id="clen" type="number" step="0.1"/>
+            <div class="tip-box" style="bottom:auto;top:calc(100% + 6px)"><div class="tip-short">Enter measurements</div><div class="tip-long">Use mm precision. Numeric validation prevents typos.</div></div>
+          </div>
+          <div class="ff"><label>Width</label><input id="cwid" type="number" step="0.1"/></div>
+          <div class="ff"><label>Thickness</label><input id="cthk" type="number" step="0.1"/></div>
+          <div class="ff tip"><label>Photography</label><select id="cpho">
+            <option>Yes — with scale</option><option>Yes — without scale</option><option>No</option>
+          </select><div class="tip-box" style="bottom:auto;top:calc(100% + 6px)"><div class="tip-short">Photo scale helper</div><div class="tip-long">Add scale reference — ensures consistent size reference for analysis.</div></div></div>
+        </div>
+      </div>
+      <div class="fsec"><div class="fsl">Field Notes</div>
+        <div class="fgrid">
+          <div class="ff full"><label>Observations</label><textarea id="cnotes" rows="4" placeholder="Matrix description, associated materials, orientation, clustering, detection cue…"></textarea></div>
+        </div>
+      </div>
+    </div>
+    <div class="ffot">
+      <button class="btn g" data-act="cancel-cf">Cancel</button>
+      <button class="btn p" data-act="submit-cf">Submit Entry</button>
+    </div>
+  </div>
+
+  <!-- Field Notebook -->
+  <div id="nb">
+    <div class="ph"><div class="pht">Field Notebook</div><button class="px" data-cl="nb">×</button></div>
+    <textarea id="nba" placeholder="Survey notes, transect observations…&#10;&#10;Format: Time · Grid · Conditions · Notes"></textarea>
+    <div class="ffot" style="padding:10px 14px"><button class="btn g" data-act="save-nb">Save Note</button></div>
+  </div>
+
+  <!-- Modal (ethics / curator) -->
+  <div class="ml" id="mod">
+    <div class="mc">
+      <div class="mi2" id="mod-ic">⚠</div>
+      <div class="mt" id="mod-ti">Note</div>
+      <div class="mb" id="mod-bo"></div>
+      <div id="mod-sc" class="hidden"><div class="msc" id="mod-scv">—<small>/ 100</small></div></div>
+      <button class="btn p" data-act="close-mod" style="margin-top:4px">Continue</button>
+    </div>
+  </div>
+</div><!-- /sg -->
+
+<!-- ══ CATALOG SCREEN ═════════════════════════════════════════════════════════ -->
+<div id="scat" class="scr">
+  <div class="shdr">
+    <button class="bk" data-go="menu">← Menu</button>
+    <h2 class="shtit">Field Catalog</h2>
+    <button class="btn p" data-act="export" style="font-size:7px;padding:7px 16px">Export JSON</button>
+  </div>
+  <div class="sbody">
+    <div id="cat-list"></div>
+    <div id="cat-empty" class="empty">No catalog entries yet.<br>Begin a survey to record finds.</div>
+  </div>
+</div>
+
+<!-- ══ REFERENCE SCREEN ═══════════════════════════════════════════════════════ -->
+<div id="sref" class="scr">
+  <div class="shdr">
+    <button class="bk" data-go="menu">← Menu</button>
+    <h2 class="shtit">Reference Library</h2>
+  </div>
+  <div class="sbody" id="ref-content"></div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════════
+// DATA
+// ════════════════════════════════════════════════════════════════════
+const CULTURAL_PERIODS=[
+  {id:'paleoindian',label:'Paleoindian',range:'13,000–8,000 BP',probability_weight:.05},
+  {id:'early_archaic',label:'Early Archaic',range:'8,000–5,000 BP',probability_weight:.12},
+  {id:'middle_archaic',label:'Middle Archaic',range:'5,000–3,000 BP',probability_weight:.15},
+  {id:'late_archaic',label:'Late Archaic',range:'3,000–2,000 BP',probability_weight:.20},
+  {id:'woodland',label:'Woodland',range:'2,000–1,000 BP',probability_weight:.25},
+  {id:'late_prehistoric',label:'Plains Village / Late Prehistoric',range:'1,000–500 BP',probability_weight:.23},
+];
+
+const ARTIFACT_TYPES=[
+  {id:'clovis',label:'Clovis Point',cat:'projectile_point',period:'paleoindian',diag:['Distinctive flute channel on one or both faces','Concave base with basal grinding'],size:{l:[60,130],w:[25,45],t:[6,12]},mats:['Florence A chert','Kay County chert','Ogallala chert'],rarity:.02,conf:.55},
+  {id:'folsom',label:'Folsom Point',cat:'projectile_point',period:'paleoindian',diag:['Deep fluting on both faces — flute nearly full length','Very thin relative to size (often < 5mm)'],size:{l:[25,55],w:[15,28],t:[3,5]},mats:['Florence A chert','Kay County chert'],rarity:.01,conf:.45},
+  {id:'dalton',label:'Dalton Point',cat:'projectile_point',period:'early_archaic',diag:['Concave base (auriculate when fresh)','Often heavily resharpened — serrated, beveled edges','Basal grinding present'],size:{l:[35,85],w:[18,35],t:[5,10]},mats:['Kay County chert','Florence A chert','Novaculite'],rarity:.08,conf:.70},
+  {id:'kirk',label:'Kirk Corner-Notched',cat:'projectile_point',period:'early_archaic',diag:['Deep corner notches forming a distinct stem','Serrated blade edges'],size:{l:[30,65],w:[18,35],t:[5,9]},mats:['Kay County chert','Ogallala chert'],rarity:.10,conf:.65},
+  {id:'harahey',label:'Harahey Knife',cat:'knife',period:'late_archaic',diag:['Long, leaf-shaped outline','No notching or stem','Length typically 80–150mm'],size:{l:[80,160],w:[35,60],t:[7,14]},mats:['Ogallala chert','Kay County chert'],rarity:.06,conf:.60},
+  {id:'scottsbluff',label:'Scottsbluff Point',cat:'projectile_point',period:'woodland',diag:['Broad, parallel-sided stem','Parallel-oblique flaking pattern'],size:{l:[45,90],w:[22,40],t:[6,11]},mats:['Florence A chert','Kay County chert','Ogallala chert'],rarity:.07,conf:.65},
+  {id:'huffaker',label:'Huffaker Point',cat:'projectile_point',period:'woodland',diag:['Distinctly contracting stem','Straight to slightly excurvate blade edges'],size:{l:[30,60],w:[18,30],t:[5,9]},mats:['Kay County chert'],rarity:.09,conf:.68},
+  {id:'edgewood',label:'Edgewood Point',cat:'projectile_point',period:'woodland',diag:['Triangular blade outline','Corner notching (not as deep as Kirk)'],size:{l:[25,50],w:[15,28],t:[4,8]},mats:['Kay County chert','Ogallala chert'],rarity:.09,conf:.62},
+  {id:'scallorn',label:'Scallorn Point',cat:'projectile_point',period:'late_prehistoric',diag:['Small size (< 35mm typically)','Corner-notched with expanding stem','Thin cross-section (2–4mm)'],size:{l:[15,35],w:[12,22],t:[2,4]},mats:['Kay County chert','Ogallala chert'],rarity:.15,conf:.78},
+  {id:'perdiz',label:'Perdiz Point',cat:'projectile_point',period:'late_prehistoric',diag:['Triangular blade with expanding stem','Barbs often present at shoulder'],size:{l:[18,38],w:[12,22],t:[2,5]},mats:['Kay County chert'],rarity:.12,conf:.72},
+  {id:'preform',label:'Biface Preform',cat:'preform',period:null,diag:['Bifacially worked on all edges','Thicker than finished point'],size:{l:[40,120],w:[25,55],t:[10,25]},mats:['Kay County chert','Ogallala chert','Florence A chert'],rarity:.14,conf:.80},
+  {id:'core',label:'Lithic Core',cat:'core',period:null,diag:['Multiple flake removal scars from same platform','Often retains cortex'],size:{l:[50,200],w:[40,160],t:[30,120]},mats:['Kay County chert','Ogallala chert','Quartzite'],rarity:.18,conf:.85},
+  {id:'deb_prim',label:'Primary Decortication Flake',cat:'debitage',period:null,diag:['Cortex > 50% of dorsal surface','Bulb of percussion visible'],size:{l:[20,80],w:[15,65],t:[5,20]},mats:['Kay County chert','Ogallala chert'],rarity:.25,conf:.90},
+  {id:'deb_sec',label:'Secondary Flake',cat:'debitage',period:null,diag:['Partial cortex (10–50%) on dorsal surface','Multiple dorsal scars'],size:{l:[15,60],w:[12,50],t:[3,15]},mats:['Kay County chert','Ogallala chert'],rarity:.30,conf:.88},
+  {id:'deb_ter',label:'Tertiary Flake / Shatter',cat:'debitage',period:null,diag:['No cortex on dorsal surface','Multiple overlapping dorsal scars','Often small (< 30mm)'],size:{l:[5,40],w:[5,35],t:[1,10]},mats:['Kay County chert','Ogallala chert','Florence A chert'],rarity:.35,conf:.92},
+];
+
+const TERRAIN_TYPES={
+  high_terrace:{label:'High River Terrace',periods:['paleoindian','early_archaic'],density:.4,vis:'low'},
+  low_terrace:{label:'Low River Terrace',periods:['woodland','late_prehistoric','late_archaic'],density:.7,vis:'med'},
+  gravel_bar:{label:'Active Gravel Bar',periods:['mixed'],density:.5,vis:'med'},
+  cutbank:{label:'Cutbank Exposure',periods:['mixed'],density:.8,vis:'high'},
+  plowed_field:{label:'Agricultural Field (Plowed)',periods:['late_prehistoric','woodland'],density:.6,vis:'high'},
+  oxbow:{label:'Oxbow / Former Channel',periods:['woodland','late_archaic'],density:.45,vis:'low'},
+  cross_timbers:{label:'Cross Timbers Scrub',periods:['early_archaic','middle_archaic','late_archaic'],density:.25,vis:'low'},
+  limestone_outcrop:{label:'Limestone / Chert Outcrop',periods:['mixed'],density:.55,vis:'med'},
+};
+
+const VIS_FACTORS={
+  sun_low:{mod:1.8},sun_mid:{mod:1.2},sun_high:{mod:.7},
+  wet_surface:{mod:1.4},dry_surface:{mod:1.0},
+  short_grass:{mod:1.1},bare_soil:{mod:1.6},post_burn:{mod:2.0},tall_grass:{mod:.4},
+};
+
+const ETHICS=[
+  {trigger:'dense',title:'Dense Artifact Concentration',icon:'⚠',body:'A high density of surface finds may indicate a significant cultural deposit. Slow your pace, increase documentation frequency, and consider flagging this location for professional review. Such concentrations have the most to teach us when left in context.'},
+  {trigger:'tribal',title:'Tribal Nation Territory',icon:'🪶',body:'This area is within the historic territory of the Osage, Kaw, Ponca, Pawnee, Otoe-Missouria, and Wichita peoples. Cultural materials found here may be directly connected to living communities. Approach with respect. Report significant finds to the Oklahoma Historical Society and relevant tribal Historic Preservation Office (THPO).'},
+];
+
+const WILDLIFE_DATA=[
+  {id:'deer',icon:'🦌',name:'White-tailed Deer',terrains:['low_terrace','high_terrace','cross_timbers'],times:['dawn','dusk'],desc:'A doe moves along the terrace edge. Deer trails often follow elevated ground — the same terraces people preferred.'},
+  {id:'turkey',icon:'🦃',name:'Wild Turkey',terrains:['plowed_field','cross_timbers','high_terrace'],times:['morning'],desc:'A flock of turkeys has been scratching here — a patch of bare soil worth scanning carefully for small points.',effect:'expose'},
+  {id:'eagle',icon:'🦅',name:'Bald Eagle',terrains:['gravel_bar','oxbow','low_terrace'],times:['morning'],desc:'An eagle circles low over the river bend — gravel bars are ahead, and gravel bars mean exposed lithics.',effect:'water'},
+  {id:'heron',icon:'🪶',name:'Great Blue Heron',terrains:['gravel_bar','oxbow','cutbank'],times:['any'],desc:'A heron stands motionless at the water\'s edge. The exposed gravel bar near it is worth a slow walk.'},
+  {id:'fox',icon:'🦊',name:'Red Fox',terrains:['plowed_field','high_terrace'],times:['dawn','dusk'],desc:'A fox trots along the terrace edge — old animal runs often follow the same elevated ground that people preferred.'},
+  {id:'coyote',icon:'🐺',name:'Coyote',terrains:['plowed_field','high_terrace','cross_timbers'],times:['dawn','dusk'],desc:'A coyote crosses the field at a trot. Common in these river bottoms at first light.'},
+  {id:'rattler',icon:'🐍',name:'Prairie Rattlesnake',terrains:['limestone_outcrop','high_terrace','cross_timbers'],times:['midday'],desc:'A rattle — slow down and scan the ground ahead carefully. Limestone outcrops are preferred basking sites.',effect:'slow'},
+  {id:'bunting',icon:'🐦',name:'Painted Bunting',terrains:['cross_timbers','high_terrace'],times:['morning'],desc:'A brilliant painted bunting at the brush edge — these birds favor the ecotone between scrub and field.'},
+];
+
+const REFERENCES_DATA=[
+  {section:'State Archaeological Surveys',entries:[
+    {t:'Oklahoma Archaeological Survey (OAS)',o:'University of Oklahoma',d:'Primary repository for site records, excavation reports, and typological data for Oklahoma.',url:'https://oas.ou.edu',type:'Agency'},
+    {t:'Arkansas Archaeological Survey (ARAS)',o:'University of Arkansas',d:'Maintains site records and research publications for Arkansas River valley archaeology.',url:'https://archaeology.uark.edu',type:'Agency'},
+  ]},
+  {section:'Lithic Typology',entries:[
+    {t:'Projectile Point Typology for the Plains and Southwest',o:'Thomas, D.H. (1981)',d:'Foundational typological reference covering major point types found in the southern plains region.',type:'Publication'},
+    {t:'Dalton and Early Archaic Occupations of the Mid-South',o:'Morse, D.F. (1997)',d:'Definitive reference on Dalton technology, typology, and regional distribution.',type:'Publication'},
+    {t:'Southern Plains Villagers',o:'Drass, R.R. (1998)',d:'Comprehensive treatment of Late Prehistoric archaeology including Scallorn, Perdiz, and lithic assemblages.',type:'Publication'},
+  ]},
+  {section:'Regional Geology & Raw Materials',entries:[
+    {t:'Oklahoma Geological Survey — Geologic Map of Oklahoma',o:'Oklahoma Geological Survey',d:'Primary source for bedrock geology, chert outcrop locations, and regional stratigraphy.',url:'https://www.ou.edu/ogs',type:'Map / Database'},
+    {t:'USGS National Geologic Map Database',o:'U.S. Geological Survey',d:'7.5-minute topographic quadrangles and geologic maps for identifying terrace systems.',url:'https://ngmdb.usgs.gov',type:'Database'},
+  ]},
+  {section:'Tribal Historic Preservation',entries:[
+    {t:'Osage Nation Historic Preservation Office',o:'Osage Nation',d:'Contact for finds within Osage County or historic Osage territory.',type:'Agency'},
+    {t:'Kaw Nation Tribal Historic Preservation',o:'Kaw Nation',d:'Relevant for finds in Kay County and northern Oklahoma — core Kaw territory.',type:'Agency'},
+    {t:'NPS NAGPRA Program',o:'U.S. Department of the Interior',d:'Federal law governing treatment of Native American cultural items and human remains.',url:'https://www.nps.gov/subjects/nagpra',type:'Legal'},
+  ]},
+];
+
+const SAMPLE_ENTRIES=[
+  {find_id:'NOAH-SAMPLE-0001',timestamp:'2026-03-15T07:42:18Z',typology:'Dalton Point (heavily resharpened)',cultural_attribution:'Early Archaic (8,000–5,000 BP)',grid_cell:'C-07',material:{type:'Kay County chert',condition:'Proximal fragment',patina:'Heavy chalky white',cortex_pct:5},measurements_mm:{length:52.3,width:24.1,thickness:7.8},documentation:{photographed:'Yes — with scale',field_notes:'Heavy white patina on both faces. Extensive resharpening evident — beveled left margin. Basal concavity and basal grinding confirm Dalton attribution. Left in place. GPS marked.'},curator_review:{score:95,feedback:['✓ GPS coordinates recorded.','✓ Metric measurements recorded.','✓ Photograph with scale recorded.','✓ Typological identification consistent.','✓ Excellent field notes.','✓ Surface documentation only — ethical protocol maintained.']}},
+  {find_id:'NOAH-SAMPLE-0002',timestamp:'2026-03-15T09:15:44Z',typology:'Secondary flake — biface reduction',cultural_attribution:'Unknown',grid_cell:'E-09',material:{type:'Ogallala chert',condition:'Debitage — secondary flake',patina:'River polish',cortex_pct:18},measurements_mm:{length:38.7,width:28.2,thickness:6.1},documentation:{photographed:'Yes — with scale',field_notes:'River polish on all surfaces. Parallel-oblique dorsal scars suggest biface thinning. Found face-down, edge shine visible from 3m at low morning light. Orientation photographed before disturbance.'},curator_review:{score:92,feedback:['✓ GPS coordinates recorded.','✓ Metric measurements recorded.','✓ Excellent documentation of detection cue (edge shine from 3m).','✓ Orientation noted before disturbance — best practice.']}},
+];
+
+// ════════════════════════════════════════════════════════════════════
+// PRNG
+// ════════════════════════════════════════════════════════════════════
+class RNG{
+  constructor(s){this.s=s>>>0}
+  next(){this.s^=this.s<<13;this.s^=this.s>>17;this.s^=this.s<<5;return(this.s>>>0)/0xFFFFFFFF}
+  r(a,b){return a+this.next()*(b-a)}
+  i(a,b){return Math.floor(this.r(a,b+1))}
+  pick(a){return a[Math.floor(this.next()*a.length)]}
+  bool(p){return this.next()<p}
+}
+
+// ════════════════════════════════════════════════════════════════════
+// TERRAIN GENERATOR (Ponca City / Kaw Lake)
+// ════════════════════════════════════════════════════════════════════
+class TerrainGen{
+  constructor(seed){this.rng=new RNG(seed)}
+  generate(cols,rows){
+    const riverY=Math.floor(rows*.58);
+    const meander=[];
+    let phase=this.rng.r(0,Math.PI*2);
+    for(let c=0;c<cols;c++){phase+=.28+this.rng.r(-.05,.05);meander[c]=riverY+Math.round(Math.sin(phase)*2.5+Math.cos(phase*.6)*1.5)}
+
+    const terrain=[];
+    for(let r=0;r<rows;r++){
+      terrain[r]=[];
+      for(let c=0;c<cols;c++){
+        const dist=Math.abs(r-meander[c]);
+        terrain[r][c]=dist<=1?'gravel_bar':dist<=2?'low_terrace':dist<=5?'low_terrace':'high_terrace';
+      }
+    }
+    // Cutbanks
+    for(let c=2;c<cols-2;c++){if(meander[c]<meander[c-1]&&meander[c]<meander[c+1]){const r=meander[c]-1;if(r>=0)terrain[r][c]='cutbank'}}
+    // Kaw Lake oxbow NW
+    for(let c=0;c<Math.floor(cols*.12);c++){for(let r=1;r<6;r++){if(r<rows&&c<cols)terrain[r][c]='oxbow'}}
+    // Cross Timbers upper-right
+    for(let c=Math.floor(cols*.65);c<cols;c++){for(let r=0;r<Math.floor(rows*.35);r++){terrain[r][c]='cross_timbers'}}
+    // Plowed fields upper-center
+    for(let c=Math.floor(cols*.28);c<Math.floor(cols*.65);c++){for(let r=0;r<Math.floor(rows*.28);r++){terrain[r][c]='plowed_field'}}
+    // Limestone outcrop
+    const lc=Math.floor(cols*.44),lr=Math.floor(rows*.6);
+    for(let c=lc;c<lc+3;c++){for(let r=lr;r<lr+2;r++){if(r<rows&&c<cols)terrain[r][c]='limestone_outcrop'}}
+    return{terrain,meander};
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// ARTIFACT SPAWNER
+// ════════════════════════════════════════════════════════════════════
+class Spawner{
+  constructor(seed){this.rng=new RNG(seed+7777)}
+  spawn(tt,cond){
+    const def=TERRAIN_TYPES[tt];if(!def)return[];
+    const count=Math.floor(this.rng.r(0,6)*def.density);
+    const arts=[];
+    for(let i=0;i<count;i++){const a=this._gen(def,tt);if(a){a.vis=this._vis(a,tt,cond);arts.push(a)}}
+    return arts;
+  }
+  _gen(def,tt){
+    const periods=def.periods?.includes('mixed')?CULTURAL_PERIODS.map(p=>p.id):(def.periods||[]);
+    const pool=ARTIFACT_TYPES.filter(t=>!t.period||periods.includes(t.period));
+    if(!pool.length)return null;
+    const tot=pool.reduce((s,t)=>s+t.rarity,0);
+    let rand=this.rng.next()*tot,sel=pool[pool.length-1];
+    for(const t of pool){rand-=t.rarity;if(rand<=0){sel=t;break}}
+    const sr=sel.size;
+    return{
+      id:'A'+Date.now().toString(36)+Math.floor(this.rng.next()*9999),
+      type:sel.id,label:sel.label,cat:sel.cat,period:sel.period,
+      mat:this.rng.pick(sel.mats),
+      length:Math.round(this.rng.r(sr.l[0],sr.l[1])*10)/10,
+      width:Math.round(this.rng.r(sr.w[0],sr.w[1])*10)/10,
+      thickness:Math.round(this.rng.r(sr.t[0],sr.t[1])*10)/10,
+      cortex:Math.round(this.rng.r(0,sel.cat==='debitage'?5:35)),
+      patina:this._patina(tt),condition:this._cond(sel.cat),
+      xPct:this.rng.r(.08,.92),yPct:this.rng.r(.08,.92),
+      found:false,photo:false,cataloged:false,conf:sel.conf,
+      diag:sel.diag||[],
+    };
+  }
+  _patina(tt){
+    const m={gravel_bar:['River polish','None','Light chalky'],high_terrace:['Heavy chalky white','Light chalky','Differential (one face)'],plowed_field:['Light chalky','None','Heat-altered (reddish)'],limestone_outcrop:['Heavy chalky white','Differential (one face)'],cross_timbers:['Light chalky','None']};
+    return this.rng.pick(m[tt]||['None','Light chalky','River polish']);
+  }
+  _cond(cat){
+    if(cat==='debitage')return this.rng.pick(['Debitage — primary flake','Debitage — secondary flake','Debitage — tertiary flake']);
+    if(cat==='core')return'Core';if(cat==='preform')return'Preform';
+    const r=this.rng.next();
+    return r<.22?'Complete':r<.48?'Proximal fragment':r<.64?'Distal fragment':r<.8?'Medial fragment':'Broken base';
+  }
+  _vis(a,tt,cond){
+    let v=.08+this.rng.r(0,.22);
+    v+=Math.min(1,a.length/70)*.28;
+    const pb={'River polish':.18,'Heavy chalky white':.22,'Heat-altered (reddish)':.14,'Differential (one face)':.10};
+    v+=pb[a.patina]||0;
+    const td=TERRAIN_TYPES[tt];
+    if(td?.vis==='high')v+=.22;else if(td?.vis==='med')v+=.12;
+    const sun=VIS_FACTORS[cond?.sun||'sun_mid']?.mod||1;
+    const moi=VIS_FACTORS[cond?.moisture||'dry_surface']?.mod||1;
+    const veg=VIS_FACTORS[cond?.veg||'short_grass']?.mod||1;
+    return Math.max(0,Math.min(1,v*((sun+moi+veg)/3)));
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// ENVIRONMENT
+// ════════════════════════════════════════════════════════════════════
+class Env{
+  constructor(seed){
+    this.rng=new RNG(seed+42);
+    this.time=7*60+22;
+    const wx=[{l:'Clear',m:'dry_surface'},{l:'After Rain',m:'wet_surface'},{l:'Overcast',m:'dry_surface'},{l:'Foggy Morn',m:'wet_surface'}];
+    this.wx=this.rng.pick(wx);
+  }
+  tick(dt=.4){this.time=(this.time+dt)%(24*60)}
+  get hour(){return Math.floor(this.time/60)}
+  get min(){return Math.floor(this.time%60)}
+  get timeStr(){const h=this.hour%12||12,m=String(this.min).padStart(2,'0');return`${h}:${m} ${this.hour<12?'AM':'PM'}`}
+  get sun(){const h=this.hour;return h<7||h>=19?'sun_low':h<9||h>=17?'sun_low':h<11||h>=15?'sun_mid':'sun_high'}
+  get sunLabel(){return{sun_low:'Low Angle Light — Edge Shine',sun_mid:'Good Working Light',sun_high:'Harsh Midday Glare'}[this.sun]}
+  get lightQ(){return{sun_low:'gr',sun_mid:'go',sun_high:'po'}[this.sun]}
+  get cond(){return{sun:this.sun,moisture:this.wx.m,veg:'short_grass'}}
+  get skyColor(){const h=this.hour;return h<7||h>=19?'#080510':h<8||h>=18?'#3a1a08':h<9||h>=17?'#4a6a8a':'#3a5a7a'}
+  get ambient(){const h=this.hour;return h<8||h>=17?'rgba(180,90,30,.22)':h<9||h>=16?'rgba(220,160,90,.1)':'rgba(255,240,200,.04)'}
+}
+
+// ════════════════════════════════════════════════════════════════════
+// WILDLIFE
+// ════════════════════════════════════════════════════════════════════
+class Wildlife{
+  constructor(seed){this.rng=new RNG(seed+3333);this.cooldown=0;this.active=null;this.timer=0}
+  tick(tt,hour,dt=1){
+    this.cooldown-=dt;
+    if(this.active){this.timer-=dt;if(this.timer<=0)this.active=null}
+    if(this.cooldown>0)return null;
+    if(!this.rng.bool(.015))return null;
+    const tp=hour<9?['dawn','morning','any']:hour<12?['morning','any']:hour<15?['any']:hour<19?['any','dusk']:['dawn','dusk','any'];
+    const pool=WILDLIFE_DATA.filter(w=>w.terrains.includes(tt)&&(w.times.includes('any')||w.times.some(t=>tp.includes(t))));
+    if(!pool.length)return null;
+    this.active=this.rng.pick(pool);
+    this.timer=300;this.cooldown=240+this.rng.r(0,360);
+    return this.active;
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// CATALOG
+// ════════════════════════════════════════════════════════════════════
+class Catalog{
+  constructor(){this.entries=[];this.n=1;this.start=new Date()}
+  nextId(){const d=new Date().toISOString().slice(0,10).replace(/-/g,'');return`NOAH-${d}-${String(this.n++).padStart(4,'0')}`}
+  add(form,art){
+    const e={find_id:this.nextId(),timestamp:new Date().toISOString(),typology:form.typ,cultural_attribution:form.cul,grid_cell:form.grid,
+      material:{type:form.mat,condition:form.con,patina:form.pat,cortex_pct:form.cor},
+      measurements_mm:{length:+form.len,width:+form.wid,thickness:+form.thk},
+      gps:{lat:+form.lat,lon:+form.lon},
+      documentation:{photographed:form.pho,site:form.site,field_notes:form.notes},
+      _art:art};
+    e.curator_review=this.review(e);
+    this.entries.push(e);return e;
+  }
+  review(e){
+    const fb=[];let sc=0;
+    if(e.gps?.lat&&e.gps?.lon){fb.push('✓ GPS coordinates recorded.');sc+=25}else fb.push('⚠ GPS coordinates incomplete — provenience data is critical.');
+    if(e.measurements_mm?.length&&e.measurements_mm?.width&&e.measurements_mm?.thickness){fb.push('✓ Metric measurements (L × W × T) recorded.');sc+=20}else fb.push('⚠ Complete metric measurements essential for comparative analysis.');
+    if(e.documentation?.photographed==='Yes — with scale'){fb.push('✓ Photograph with scale recorded.');sc+=20}else if(e.documentation?.photographed?.startsWith('Yes')){fb.push('⚠ Photograph recorded without scale — always include a metric scale bar.');sc+=8}else fb.push('⚠ No photograph recorded — photography with scale strongly recommended.');
+    const notes=e.documentation?.field_notes||'';
+    if(notes.length>30){fb.push('✓ Field notes recorded.');sc+=15}else fb.push('⚠ Field notes sparse — include matrix, associated materials, orientation, clustering.');
+    if(e.typology){fb.push(`✓ Typological identification recorded: "${e.typology}".`);sc+=10}else fb.push('◌ No typological identification — consult reference library.');
+    if(e.material?.type&&e.material.type!=='Unknown chert'){sc+=5;fb.push('✓ Raw material identified.')}
+    if(e.material?.patina){sc+=5}
+    fb.push('✓ Surface documentation only — artifact left in place. Ethical protocol maintained.');
+    return{score:sc,feedback:fb};
+  }
+  exportJSON(){
+    return JSON.stringify({
+      schema_version:'1.0',catalog:'NOAH Field Survey Catalog',
+      session_start:this.start.toISOString(),export_date:new Date().toISOString(),
+      total_entries:this.entries.length,
+      entries:this.entries.map(e=>({
+        find_id:e.find_id,timestamp:e.timestamp,
+        survey_id:'NOAH-SESSION-'+this.start.toISOString().slice(0,10),
+        site_name:'Northern Oklahoma Surface Survey',
+        grid_cell:e.grid_cell,
+        gps:{latitude:e.gps?.lat,longitude:e.gps?.lon,elevation_m:null},
+        typology:e.typology,material:e.material?.type,
+        cortex_percent:e.material?.cortex_pct,
+        measurements_mm:e.measurements_mm,
+        condition:e.material?.condition,
+        photo:[{filename:'noah_'+e.find_id+'.jpg',scale_present:e.documentation?.photographed==='Yes — with scale',scale_value_mm:10}],
+        notes:e.documentation?.field_notes,
+        ethics_flags:{left_in_place:true,permission_confirmed:false},
+        submission_status:'submitted',
+        review:{reviewer_id:'NOAH-AI',review_timestamp:e.curator_review?.timestamp,comments:e.curator_review?.feedback?.join(' '),score:e.curator_review?.score}
+      }))
+    },null,2);
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// ID ASSISTANT
+// ════════════════════════════════════════════════════════════════════
+class IDA{
+  constructor(skill=0){this.skill=skill}
+  suggest(art){
+    const def=ARTIFACT_TYPES.find(t=>t.id===art.type);if(!def)return[];
+    const bc=def.conf*(.55+this.skill*.45);
+    const res=[{type:def.label,conf:Math.min(.96,bc),reason:this._reason(def,art,true),ok:true}];
+    const alts=ARTIFACT_TYPES.filter(t=>t.id!==art.type&&t.cat===def.cat&&t.rarity>.04).slice(0,2);
+    for(const a of alts){
+      const ac=(1-bc)*(a.rarity/.3)*(.3+Math.random()*.4);
+      if(ac>.04)res.push({type:a.label,conf:Math.min(.48,ac),reason:'Size and material consistent. Examine closely.',ok:false});
+    }
+    return res.sort((a,b)=>b.conf-a.conf).slice(0,3);
+  }
+  _reason(def,art,ok){
+    if(!ok)return'Size and material consistent. Examine closely.';
+    const r=[];
+    if(def.diag?.length)r.push(def.diag[0]);
+    if(art.length>=def.size.l[0]&&art.length<=def.size.l[1])r.push(`Length ~${Math.round(art.length)}mm in expected range`);
+    if(art.patina==='River polish')r.push('River polish consistent with fluvial transport');
+    if(art.patina==='Heavy chalky white')r.push('Heavy patina suggests significant age');
+    return r.slice(0,2).join('. ')+(r.length?'.':'');
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// CANVAS RENDERER
+// ════════════════════════════════════════════════════════════════════
+const TEX_CACHE={};
+function buildTexture(type,w,h){
+  if(TEX_CACHE[type])return TEX_CACHE[type];
+  const tc=document.createElement('canvas');tc.width=w;tc.height=h;
+  const ctx=tc.getContext('2d');
+  const rng=new RNG(type.split('').reduce((a,c)=>a+c.charCodeAt(0),0));
+  const cfg={
+    gravel_bar:{base:'#a09070',accent:'#b8a880',style:'dots'},
+    low_terrace:{base:'#4a5e34',accent:'#5a6e42',style:'organic'},
+    high_terrace:{base:'#3a4e28',accent:'#4a5e34',style:'organic'},
+    cutbank:{base:'#7a5235',accent:'#9a6848',style:'strata'},
+    plowed_field:{base:'#4a3020',accent:'#5a3e2a',style:'furrows'},
+    oxbow:{base:'#1e3a48',accent:'#3a7888',style:'water'},
+    cross_timbers:{base:'#2a3818',accent:'#384828',style:'foliage'},
+    limestone_outcrop:{base:'#909080',accent:'#c0b8a8',style:'rocky'},
+  };
+  const c=cfg[type]||cfg.high_terrace;
+  ctx.fillStyle=c.base;ctx.fillRect(0,0,w,h);
+  ctx.globalAlpha=.6;
+  switch(c.style){
+    case'dots':for(let i=0;i<80;i++){ctx.fillStyle=rng.bool(.5)?c.accent:'#888060';ctx.beginPath();ctx.arc(rng.r(0,w),rng.r(0,h),rng.r(1,4),0,Math.PI*2);ctx.fill()}break;
+    case'organic':for(let i=0;i<20;i++){ctx.fillStyle=rng.bool(.4)?c.accent:'#3a4a24';ctx.beginPath();ctx.arc(rng.r(0,w),rng.r(0,h),rng.r(4,18),0,Math.PI*2);ctx.fill()}break;
+    case'furrows':for(let y=0;y<h;y+=8){ctx.strokeStyle=c.accent;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y+rng.r(-2,2));ctx.stroke()}break;
+    case'strata':for(let i=0;i<6;i++){ctx.strokeStyle=i%2===0?c.accent:'#5a3a22';ctx.globalAlpha=.3;ctx.lineWidth=rng.r(1,4);ctx.beginPath();ctx.moveTo(0,rng.r(0,h));ctx.lineTo(w,rng.r(0,h));ctx.stroke()}break;
+    case'water':for(let i=0;i<12;i++){ctx.strokeStyle=c.accent;ctx.globalAlpha=.35;ctx.lineWidth=1;ctx.beginPath();const y=rng.r(0,h);ctx.moveTo(0,y);for(let x=0;x<w;x+=8)ctx.lineTo(x,y+Math.sin(x*.4+i)*2);ctx.stroke()}break;
+    case'foliage':for(let i=0;i<30;i++){ctx.fillStyle=rng.bool(.6)?c.accent:'#1c2810';ctx.beginPath();ctx.ellipse(rng.r(0,w),rng.r(0,h),rng.r(3,10),rng.r(5,14),rng.r(0,Math.PI),0,Math.PI*2);ctx.fill()}break;
+    case'rocky':for(let i=0;i<25;i++){const x=rng.r(0,w),y=rng.r(0,h),sides=rng.i(4,7),r=rng.r(4,14);ctx.fillStyle=c.accent;ctx.beginPath();for(let s=0;s<sides;s++){const a=(s/sides)*Math.PI*2,pr=r*(.7+rng.next()*.3);s===0?ctx.moveTo(x+Math.cos(a)*pr,y+Math.sin(a)*pr):ctx.lineTo(x+Math.cos(a)*pr,y+Math.sin(a)*pr)}ctx.closePath();ctx.fill()}break;
+  }
+  ctx.globalAlpha=1;
+  TEX_CACHE[type]=tc;return tc;
+}
+
+function renderFrame(gc,terrain,meander,cw,ch,cols,rows,env,surveyed,artifacts,player){
+  const ctx=gc.getContext('2d');
+  const W=gc.width,H=gc.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Sky gradient
+  const sg=ctx.createLinearGradient(0,0,0,H*.3);
+  sg.addColorStop(0,env.skyColor);sg.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=sg;ctx.fillRect(0,0,W,H*.3);
+
+  // Terrain cells
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const tt=terrain[r][c];
+      const x=c*cw,y=r*ch;
+      const tex=buildTexture(tt,120,120);
+      ctx.drawImage(tex,x,y,cw,ch);
+      // Ambient tint
+      ctx.fillStyle=env.ambient;ctx.fillRect(x,y,cw,ch);
+      // Surveyed overlay
+      if(surveyed.has(`${c},${r}`)){
+        ctx.fillStyle='rgba(255,255,240,.04)';ctx.fillRect(x,y,cw,ch);
+        ctx.strokeStyle='rgba(201,160,85,.18)';ctx.lineWidth=1;ctx.strokeRect(x+1,y+1,cw-2,ch-2);
+      }
+      // Grid lines
+      ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=.5;ctx.strokeRect(x+.25,y+.25,cw-.5,ch-.5);
+      // Label
+      if(cw>36){ctx.font=`7px 'DM Mono',monospace`;ctx.fillStyle='rgba(255,255,255,.11)';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(`${String.fromCharCode(65+c)}${r+1}`,x+3,y+3)}
+    }
+  }
+
+  // River
+  ctx.save();
+  ctx.beginPath();
+  for(let c=0;c<cols;c++){const x=c*cw+cw/2,y=meander[c]*ch+ch/2;c===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}
+  const rg=ctx.createLinearGradient(0,0,cols*cw,0);
+  rg.addColorStop(0,'rgba(42,74,90,.85)');rg.addColorStop(.5,'rgba(74,122,144,.9)');rg.addColorStop(1,'rgba(42,74,90,.85)');
+  ctx.strokeStyle=rg;ctx.lineWidth=cw*1.6;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+  ctx.globalAlpha=.25+.1*Math.sin(Date.now()/3000);ctx.strokeStyle='rgba(106,154,170,.5)';ctx.lineWidth=cw*.25;ctx.stroke();
+  ctx.restore();
+
+  // Glints
+  const t=Date.now();
+  const sb=env.sun==='sun_low'?1.5:env.sun==='sun_mid'?1.0:.55;
+  for(const[key,arts]of artifacts.entries()){
+    const[col,row]=key.split(',').map(Number);
+    for(const a of arts){
+      if(!a.found||a.cataloged)continue;
+      const x=col*cw+a.xPct*cw,y=row*ch+a.yPct*ch;
+      const pulse=.5+.5*Math.sin(t/700+a.xPct*10);
+      ctx.save();
+      ctx.globalAlpha=(.12+.08*pulse)*sb;
+      const gg=ctx.createRadialGradient(x,y,0,x,y,18+pulse*4);
+      gg.addColorStop(0,'rgba(232,200,120,.8)');gg.addColorStop(.4,'rgba(212,168,80,.3)');gg.addColorStop(1,'rgba(196,140,60,0)');
+      ctx.fillStyle=gg;ctx.beginPath();ctx.arc(x,y,22,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=(1-pulse)*.35*sb;ctx.strokeStyle='rgba(232,200,120,.9)';ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(x,y,8+pulse*14,0,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=(.6+.4*pulse)*sb;ctx.fillStyle=`rgba(240,210,140,${.8+.2*pulse})`;ctx.shadowColor='rgba(220,180,80,.9)';ctx.shadowBlur=8;
+      ctx.beginPath();ctx.arc(x,y,2.5+pulse*1.5,0,Math.PI*2);ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Player
+  const px=player.col*cw+cw/2,py=player.row*ch+ch/2,pt=Date.now()/1000;
+  ctx.save();
+  // Survey radius
+  ctx.globalAlpha=.07+.02*Math.sin(pt);ctx.strokeStyle='rgba(201,160,85,.8)';ctx.lineWidth=1;ctx.setLineDash([4,6]);
+  ctx.beginPath();ctx.arc(px,py,cw*1.3,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  // Shadow
+  ctx.globalAlpha=.3;ctx.fillStyle='rgba(0,0,0,.6)';ctx.beginPath();ctx.ellipse(px+2,py+12,10,4,0,0,Math.PI*2);ctx.fill();
+  ctx.globalAlpha=1;
+  // Hat
+  ctx.fillStyle='#5c3e26';ctx.beginPath();ctx.ellipse(px,py-16,11,3,0,0,Math.PI*2);ctx.fill();
+  ctx.fillRect(px-7,py-22,14,8);ctx.beginPath();ctx.ellipse(px,py-22,6,3,0,0,Math.PI*2);ctx.fill();
+  // Body
+  ctx.fillStyle='#d8c0a0';ctx.fillRect(px-5,py-13,10,14);
+  ctx.fillStyle='#8a6040';ctx.fillRect(px-4,py-12,8,6);
+  // Legs
+  ctx.fillStyle='#6a8060';ctx.fillRect(px-5,py+1,4,10);ctx.fillRect(px+1,py+1,4,10);
+  ctx.fillStyle='#3a2810';ctx.fillRect(px-6,py+9,5,4);ctx.fillRect(px+1,py+9,5,4);
+  // Hand lens
+  const lx=px+8+Math.sin(pt*.8)*2,ly=py-4+Math.cos(pt*.8)*1;
+  ctx.strokeStyle='#c09060';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(lx,ly,5,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle='#a07848';ctx.beginPath();ctx.moveTo(px+4,py-2);ctx.lineTo(lx-3,ly+3);ctx.stroke();
+  ctx.restore();
+}
+
+// ════════════════════════════════════════════════════════════════════
+// MENU BACKGROUND
+// ════════════════════════════════════════════════════════════════════
+let menuRaf=null;
+function startMenuBg(){
+  const mc=document.getElementById('mbg');if(!mc)return;
+  mc.width=mc.offsetWidth||window.innerWidth;mc.height=mc.offsetHeight||window.innerHeight;
+  const mctx=mc.getContext('2d'),W=mc.width,H=mc.height;
+  let t=0;
+  const stars=Array.from({length:60},()=>({x:Math.random()*W,y:Math.random()*H*.5,r:Math.random()*1.2+.2,a:Math.random()*.6+.2}));
+  const riverY=H*.68;
+  const trees=Array.from({length:24},(_,i)=>({x:(i/23)*W,h:40+Math.sin(i*.7)*20+Math.sin(i*1.8)*12}));
+  function frame(){
+    t+=.004;mctx.clearRect(0,0,W,H);
+    const sky=mctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,'#080510');sky.addColorStop(.4,'#1a1008');sky.addColorStop(.75,'#3a2010');sky.addColorStop(1,'#5a3818');
+    mctx.fillStyle=sky;mctx.fillRect(0,0,W,H);
+    for(const s of stars){mctx.globalAlpha=s.a*(.5+.5*Math.sin(t*.8+s.x));mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(s.x,s.y,s.r,0,Math.PI*2);mctx.fill()}
+    mctx.globalAlpha=1;
+    const hg=mctx.createRadialGradient(W*.5,riverY,0,W*.5,riverY,W*.5);
+    hg.addColorStop(0,'rgba(180,90,30,.3)');hg.addColorStop(.4,'rgba(120,50,15,.1)');hg.addColorStop(1,'transparent');
+    mctx.fillStyle=hg;mctx.fillRect(0,0,W,H);
+    mctx.globalAlpha=.5;
+    const rv=mctx.createLinearGradient(0,riverY,0,riverY+60);
+    rv.addColorStop(0,'rgba(80,120,150,.8)');rv.addColorStop(1,'rgba(40,70,90,.4)');
+    mctx.fillStyle=rv;mctx.beginPath();mctx.moveTo(0,riverY);
+    for(let x=0;x<=W;x+=10)mctx.lineTo(x,riverY+Math.sin(x*.01+t)*6+Math.sin(x*.03-t*1.5)*3);
+    mctx.lineTo(W,H);mctx.lineTo(0,H);mctx.closePath();mctx.fill();
+    mctx.globalAlpha=1;
+    mctx.fillStyle='#0d0908';mctx.beginPath();mctx.moveTo(0,H);mctx.lineTo(0,riverY-trees[0].h);
+    for(const p of trees){const j=Math.sin(t*.3+p.x*.02)*2;mctx.lineTo(p.x,riverY-p.h+j)}
+    mctx.lineTo(W,riverY-trees[trees.length-1].h);mctx.lineTo(W,H);mctx.closePath();mctx.fill();
+    menuRaf=requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+// ════════════════════════════════════════════════════════════════════
+// ONBOARDING
+// ════════════════════════════════════════════════════════════════════
+const OB_STEPS=[
+  {title:'Welcome to NOAH',body:`<strong>NOAH</strong> is a non-invasive field survey simulator set along the Arkansas River and Kaw Lake in northern Oklahoma.<br><br>You'll learn to locate surface finds using real detection techniques, document them with professional-grade catalog entries, and respect tribal sovereignty and the "no digging" rules that govern ethical survey.<br><br>This tour takes about 2 minutes.`},
+  {title:'The Survey Grid & GPS',body:`The terrain is divided into a <strong>survey grid</strong>. Your current grid cell is shown in the top HUD — all finds auto-tag to that cell ID.<br><br>Your <strong>GPS readout</strong> updates as you move. Use <strong>WASD</strong> or arrow keys to walk transects, or <strong>click any cell</strong> to navigate directly.<br><br>Low-angle morning light produces <strong>edge shine</strong> on worked stone — the best detection condition in the field.`},
+  {title:'Finding & Investigating',body:`When you enter a cell containing a surface find, it appears as a <strong>golden glint</strong> on the terrain. Click it to investigate.<br><br>The <strong>Identification Assistant</strong> suggests possible typologies with confidence scores and archaeological reasoning. Your ID skill improves through documentation.<br><br>You can <strong>Photograph</strong> the find before cataloging — always try to photograph with scale.`},
+  {title:'The Catalog Form',body:`The <strong>Catalog Form</strong> captures all fields required by professional archaeological practice: GPS, grid cell, typology, material, measurements (L × W × T in mm), patina, cortex %, condition, and field notes.<br><br>The <strong>Curator Review System</strong> scores your entry out of 100 and gives feedback. Good notes, measurements, and photography all improve your score.<br><br>Use the <strong>Reference Library</strong> to compare typologies and confirm identifications.`},
+  {title:'Ethics & Export',body:`<strong>No digging. No collecting.</strong> Every find is documented in place and left there. This is not negotiable, and it is how you protect the archaeological record.<br><br>This survey area is within the historic territory of the <strong>Osage, Kaw, Ponca, Pawnee, Otoe-Missouria, and Wichita</strong> peoples. Report significant finds to the Oklahoma Archaeological Survey and the relevant tribal THPO.<br><br>Export your catalog as <strong>JSON</strong> (versioned schema v1.0) from the Catalog screen at any time.`},
+];
+
+let obStep=0;
+function showOnboard(){
+  obStep=0;renderObStep();document.getElementById('onboard').classList.add('on');
+}
+function renderObStep(){
+  const s=OB_STEPS[obStep];
+  document.getElementById('ob-step').textContent=`Step ${obStep+1} of ${OB_STEPS.length}`;
+  document.getElementById('ob-title').textContent=s.title;
+  document.getElementById('ob-body').innerHTML=s.body;
+  const dots=document.getElementById('ob-dots');
+  dots.innerHTML=OB_STEPS.map((_,i)=>`<div class="ob-dot${i===obStep?' act':''}"></div>`).join('');
+  document.getElementById('ob-next').textContent=obStep===OB_STEPS.length-1?'Start Surveying →':'Continue →';
+}
+document.getElementById('ob-next').addEventListener('click',()=>{
+  if(obStep<OB_STEPS.length-1){obStep++;renderObStep()}else{document.getElementById('onboard').classList.remove('on')}
+});
+document.getElementById('ob-skip').addEventListener('click',()=>document.getElementById('onboard').classList.remove('on'));
+
+// ════════════════════════════════════════════════════════════════════
+// GAME STATE
+// ════════════════════════════════════════════════════════════════════
+const G={
+  screen:'loading',terrain:null,meander:null,
+  artifacts:new Map(),surveyed:new Set(),
+  cat:null,env:null,wildlife:null,
+  skills:{survey:.12,id:0,geology:0},
+  player:{col:9,row:7},activeTool:'scan',
+  activeFind:null,keys:new Set(),moveCd:0,
+  frameId:null,count:0,seed:Date.now(),wlTimer:null,
+};
+
+// ════════════════════════════════════════════════════════════════════
+// SCREEN MANAGEMENT
+// ════════════════════════════════════════════════════════════════════
+function go(name){
+  document.querySelectorAll('.scr').forEach(s=>s.classList.remove('on'));
+  const el=document.getElementById('s'+name)||document.getElementById(name);
+  if(el)el.classList.add('on');
+  G.screen=name;
+  cancelAnimationFrame(menuRaf);
+  if(name==='menu'){setTimeout(startMenuBg,50)}
+  if(name==='game'){startSurvey()}
+  if(name==='cat'){renderCat()}
+  if(name==='ref'){renderRef()}
+}
+
+// ════════════════════════════════════════════════════════════════════
+// LOADING
+// ════════════════════════════════════════════════════════════════════
+(function load(){
+  const bar=document.getElementById('lbar'),stat=document.getElementById('lstat');
+  const steps=[[8,'Positioning Kaw Lake…'],[22,'Carving Arkansas River meanders…'],[38,'Distributing Kay County chert sources…'],[52,'Seeding artifact probability fields…'],[66,'Building Cross Timbers scrub…'],[78,'Compiling typology reference…'],[90,'Calibrating morning light…'],[100,'Survey ready — first light is breaking.']];
+  let i=0;
+  function tick(){
+    if(i>=steps.length){setTimeout(()=>go('menu'),500);return}
+    const[p,m]=steps[i++];bar.style.width=p+'%';stat.textContent=m;
+    setTimeout(tick,300+Math.random()*180);
+  }
+  setTimeout(tick,400);
+})();
+
+// ════════════════════════════════════════════════════════════════════
+// SURVEY START
+// ════════════════════════════════════════════════════════════════════
+const COLS=18,ROWS=13;
+function cellW(){return Math.floor(document.getElementById('gc').width/COLS)}
+function cellH(){return Math.floor(document.getElementById('gc').height/ROWS)}
+
+function startSurvey(){
+  G.seed=Date.now();
+  const gen=new TerrainGen(G.seed);
+  const{terrain,meander}=gen.generate(COLS,ROWS);
+  G.terrain=terrain;G.meander=meander;
+  G.env=new Env(G.seed);
+  G.cat=new Catalog();
+  G.wildlife=new Wildlife(G.seed);
+  G.artifacts=new Map();G.surveyed=new Set();
+  G.activeFind=null;G.count=0;
+  G.player={col:Math.floor(COLS/2),row:Math.floor(ROWS/2)};
+
+  const gc=document.getElementById('gc');
+  gc.width=gc.offsetWidth;gc.height=gc.offsetHeight;
+
+  const sp=new Spawner(G.seed);
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    const tt=G.terrain[r][c];
+    const arts=sp.spawn(tt,G.env.cond);
+    if(arts.length)G.artifacts.set(`${c},${r}`,arts);
+  }
+  updateHUD();
+  cancelAnimationFrame(G.frameId);
+  loop();
+}
+
+// ════════════════════════════════════════════════════════════════════
+// GAME LOOP
+// ════════════════════════════════════════════════════════════════════
+function loop(){
+  if(G.screen!=='game')return;
+  handleInput();G.env.tick(.4);
+  const tt=G.terrain?.[G.player.row]?.[G.player.col];
+  const enc=G.wildlife?.tick(tt,G.env.hour,1);
+  if(enc)showWildlife(enc);
+  updateHUD();
+  const gc=document.getElementById('gc');
+  if(gc&&G.terrain)renderFrame(gc,G.terrain,G.meander,cellW(),cellH(),COLS,ROWS,G.env,G.surveyed,G.artifacts,G.player);
+  G.frameId=requestAnimationFrame(loop);
+}
+
+// ════════════════════════════════════════════════════════════════════
+// INPUT
+// ════════════════════════════════════════════════════════════════════
+function handleInput(){
+  G.moveCd--;if(G.moveCd>0)return;G.moveCd=10;
+  const{keys:k,player:p}=G;let moved=false;
+  if((k.has('ArrowUp')||k.has('w')||k.has('W'))&&p.row>0){p.row--;moved=true}
+  if((k.has('ArrowDown')||k.has('s')||k.has('S'))&&p.row<ROWS-1){p.row++;moved=true}
+  if((k.has('ArrowLeft')||k.has('a')||k.has('A'))&&p.col>0){p.col--;moved=true}
+  if((k.has('ArrowRight')||k.has('d')||k.has('D'))&&p.col<COLS-1){p.col++;moved=true}
+  if(moved)surveyCell();
+}
+
+window.addEventListener('keydown',e=>{
+  G.keys.add(e.key);
+  if(e.key==='Escape')closeAll();
+  const tm={s:'scan',l:'lens',n:'notebook',c:'camera',g:'gps'};
+  if(tm[e.key.toLowerCase()])setTool(tm[e.key.toLowerCase()]);
+});
+window.addEventListener('keyup',e=>G.keys.delete(e.key));
+
+document.getElementById('gc').addEventListener('click',e=>{
+  const r=document.getElementById('gc').getBoundingClientRect();
+  const c=Math.floor((e.clientX-r.left)/cellW()),row=Math.floor((e.clientY-r.top)/cellH());
+  if(c>=0&&c<COLS&&row>=0&&row<ROWS){G.player.col=c;G.player.row=row;surveyCell()}
+});
+window.addEventListener('resize',()=>{
+  const gc=document.getElementById('gc');if(gc){gc.width=gc.offsetWidth;gc.height=gc.offsetHeight}
+  const mc=document.getElementById('mbg');if(mc){mc.width=mc.offsetWidth;mc.height=mc.offsetHeight}
+});
+
+// ════════════════════════════════════════════════════════════════════
+// SURVEYING
+// ════════════════════════════════════════════════════════════════════
+function surveyCell(){
+  const{col,row}=G.player;const key=`${col},${row}`;G.surveyed.add(key);
+  const arts=G.artifacts.get(key)||[];
+  const sb=G.env.sun==='sun_low'?.28:G.env.sun==='sun_mid'?.12:0;
+  const skb=G.skills.survey*.25;
+  for(const a of arts){
+    if(a.found)continue;
+    if(a.vis>.38-sb-skb||Math.random()<.06){
+      a.found=true;showFind(a,col,row);gainSkill('survey',.012);
+      if(arts.filter(x=>x.found).length>=3)showModal('⚠','Dense Artifact Concentration',ETHICS[0].body,false);
+      break;
+    }
+  }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// HUD
+// ════════════════════════════════════════════════════════════════════
+function updateHUD(){
+  if(G.screen!=='game'||!G.env)return;
+  const{col,row}=G.player;
+  const tt=G.terrain?.[row]?.[col]||'';
+  const tl=TERRAIN_TYPES[tt]?.label||'—';
+  setText('h-gps',`${(36.72+row*.001).toFixed(4)}°N  ${(97.09-col*.001).toFixed(4)}°W`);
+  setText('h-time',G.env.timeStr);
+  setText('h-grid',`${String.fromCharCode(65+col)}-${String(row+1).padStart(2,'0')}`);
+  setText('h-terr',tl);
+  setText('h-count',String(G.count));
+  const lq=G.env.lightQ;
+  setAttr('dl','class',`cd ${lq}`);setText('tl',G.env.sunLabel);
+  setAttr('ds','class',`cd ${G.env.wx.m==='wet_surface'?'go':''}`);setText('ts',G.env.wx.l);
+  setAttr('dv','class','cd');setText('tv',tl);
+}
+
+// ════════════════════════════════════════════════════════════════════
+// WILDLIFE
+// ════════════════════════════════════════════════════════════════════
+function showWildlife(enc){
+  const wlt=document.getElementById('wlt');if(!wlt)return;
+  document.getElementById('wli').textContent=enc.icon;
+  document.getElementById('wlt-t').innerHTML=`<strong>${enc.name}</strong>${enc.desc}`;
+  wlt.classList.add('on');
+  clearTimeout(G.wlTimer);G.wlTimer=setTimeout(()=>wlt.classList.remove('on'),6000);
+}
+
+// ════════════════════════════════════════════════════════════════════
+// FIND POPUP
+// ════════════════════════════════════════════════════════════════════
+const CATICONS={projectile_point:'🏹',debitage:'🪨',core:'🪨',preform:'🔧',knife:'🔪'};
+function showFind(art,col,row){
+  G.activeFind={art,col,row};
+  const sunCue={sun_low:'Edge shine — low angle light',sun_mid:'Color contrast vs. matrix',sun_high:'Pattern break in gravel'}[G.env.sun];
+  const tt=G.terrain[row][col];
+  setText('fp-t',art.label);
+  setText('fp-cue',sunCue);
+  document.getElementById('fp-b').textContent=CATICONS[art.cat]||'◈';
+  document.getElementById('fp-g').textContent=CATICONS[art.cat]||'◈';
+  setText('fp-mat',art.mat);
+  setText('fp-sz',`~${Math.round(art.length)} × ${Math.round(art.width)}mm`);
+  setText('fp-ctx',TERRAIN_TYPES[tt]?.label||'—');
+  setText('fp-pat',art.patina);
+  const ida=new IDA(G.skills.id);
+  const sugs=ida.suggest(art);
+  document.getElementById('id-sug').innerHTML=sugs.map(s=>`<div class="idr"><span class="idp${s.conf<.3?' dim':''}">${Math.round(s.conf*100)}%</span><div><div class="idt">${s.type}</div><div class="idn">${s.reason}</div></div></div>`).join('');
+  document.getElementById('fp').classList.add('on');
+}
+
+// ════════════════════════════════════════════════════════════════════
+// CATALOG FORM
+// ════════════════════════════════════════════════════════════════════
+function openCatalogForm(){
+  if(!G.activeFind)return;
+  const{art,col,row}=G.activeFind;
+  document.getElementById('ci').value='Auto-assigned on submit';
+  document.getElementById('cdt').value=new Date().toLocaleString();
+  document.getElementById('clat').value=(36.72+row*.001).toFixed(4);
+  document.getElementById('clon').value=(-(97.09-col*.001)).toFixed(4);
+  document.getElementById('cgr').value=`${String.fromCharCode(65+col)}-${String(row+1).padStart(2,'0')}`;
+  document.getElementById('clen').value=art.length;
+  document.getElementById('cwid').value=art.width;
+  document.getElementById('cthk').value=art.thickness;
+  document.getElementById('ccor').value=art.cortex;
+  document.getElementById('cmat').value=art.mat;
+  document.getElementById('cpat').value=art.patina;
+  document.getElementById('ccon').value=art.condition;
+  closePanel('fp');
+  document.getElementById('cf').classList.add('on');
+}
+
+function submitCatalog(){
+  if(!G.cat||!G.activeFind)return;
+  const v=id=>document.getElementById(id)?.value;
+  const entry=G.cat.add({
+    lat:v('clat'),lon:v('clon'),grid:v('cgr'),typ:v('ctyp'),mat:v('cmat'),
+    con:v('ccon'),pat:v('cpat'),cor:v('ccor'),len:v('clen'),wid:v('cwid'),
+    thk:v('cthk'),site:v('csite'),notes:v('cnotes'),cul:v('ccul'),pho:v('cpho')
+  },G.activeFind.art);
+  G.activeFind.art.cataloged=true;G.count++;
+  gainSkill('id',.04);gainSkill('survey',.01);
+  closePanel('cf');
+  showModal('📋',`Catalog Review — Score: ${entry.curator_review.score}/100`,
+    entry.curator_review.feedback.map(f=>`<span class="fbl">${f}</span>`).join(''),true);
+}
+
+// ════════════════════════════════════════════════════════════════════
+// MODAL
+// ════════════════════════════════════════════════════════════════════
+function showModal(icon,title,body,showScore=false){
+  setText('mod-ic',icon);setText('mod-ti',title);
+  document.getElementById('mod-bo').innerHTML=body;
+  const sw=document.getElementById('mod-sc');
+  if(showScore&&G.activeFind?.art?.cataloged){
+    sw.classList.remove('hidden');
+    const sc=G.cat?.entries?.[G.cat.entries.length-1]?.curator_review?.score||0;
+    document.getElementById('mod-scv').innerHTML=`${sc}<small>/ 100</small>`;
+  }else sw.classList.add('hidden');
+  document.getElementById('mod').classList.add('on');
+}
+
+// ════════════════════════════════════════════════════════════════════
+// SKILLS
+// ════════════════════════════════════════════════════════════════════
+function gainSkill(sk,amt){
+  G.skills[sk]=Math.min(1,(G.skills[sk]||0)+amt);
+  const el=document.getElementById(`sk-${sk}`);
+  if(el)el.style.width=(G.skills[sk]*100)+'%';
+}
+
+// ════════════════════════════════════════════════════════════════════
+// TOOLS
+// ════════════════════════════════════════════════════════════════════
+function setTool(name){
+  document.querySelectorAll('.tb').forEach(b=>b.classList.remove('act'));
+  const btn=document.querySelector(`[data-tool="${name}"]`);
+  if(btn)btn.classList.add('act');
+  G.activeTool=name;
+  if(name==='notebook')document.getElementById('nb').classList.toggle('on');
+}
+
+// ════════════════════════════════════════════════════════════════════
+// PANEL HELPERS
+// ════════════════════════════════════════════════════════════════════
+function closePanel(id){const el=document.getElementById(id);if(el)el.classList.remove('on')}
+function closeAll(){['fp','cf','nb','mod'].forEach(closePanel)}
+
+// ════════════════════════════════════════════════════════════════════
+// CATALOG / REF SCREENS
+// ════════════════════════════════════════════════════════════════════
+function renderCat(){
+  const list=document.getElementById('cat-list');
+  const empty=document.getElementById('cat-empty');
+  const entries=[...(G.cat?.entries||[]),...SAMPLE_ENTRIES];
+  if(!entries.length){list.innerHTML='';empty.style.display='block';return}
+  empty.style.display='none';
+  list.innerHTML=entries.map(e=>`<div class="ce">
+    <div class="ceid">${e.find_id}</div>
+    <div><div class="cety">${e.typology||'Unidentified Lithic'}</div>
+    <div class="ceme">${e.grid_cell||'—'} · ${e.material?.type||'—'} · ${e.measurements_mm?.length||'?'}mm<br>${e.cultural_attribution||'—'} · ${new Date(e.timestamp).toLocaleDateString()}</div></div>
+    ${e.curator_review?`<div class="cesc">${e.curator_review.score}<small>/ 100</small></div>`:'<div></div>'}
+  </div>`).join('');
+}
+
+function renderRef(){
+  document.getElementById('ref-content').innerHTML=REFERENCES_DATA.map(sec=>`
+    <div class="rsec"><div class="rstit">${sec.section}</div>
+    ${sec.entries.map(e=>`<div class="re"><div class="ret">${e.t}</div><div class="red">${e.d}</div>
+    <div class="rem">${e.o} · ${e.type}${e.url?` · <a href="${e.url}" target="_blank" rel="noopener">${e.url}</a>`:''}</div></div>`).join('')}
+    </div>`).join('');
+}
+
+function exportCatalog(){
+  if(!G.cat)return;
+  const blob=new Blob([G.cat.exportJSON()],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download=`noah-catalog-${new Date().toISOString().slice(0,10)}.json`;a.click();
+}
+
+// ════════════════════════════════════════════════════════════════════
+// EVENT DELEGATION
+// ════════════════════════════════════════════════════════════════════
+document.addEventListener('click',e=>{
+  const go_btn=e.target.closest('[data-go]');
+  if(go_btn){go(go_btn.dataset.go);return}
+  const act=e.target.closest('[data-act]');
+  if(act){
+    switch(act.dataset.act){
+      case'tour':showOnboard();break;
+      case'catalog':openCatalogForm();break;
+      case'photo':if(G.activeFind){G.activeFind.art.photo=true;gainSkill('survey',.008)}break;
+      case'cancel-cf':closePanel('cf');break;
+      case'submit-cf':submitCatalog();break;
+      case'save-nb':gainSkill('survey',.005);closePanel('nb');break;
+      case'close-mod':closePanel('mod');break;
+      case'export':exportCatalog();break;
+    }
+    return;
+  }
+  const cl=e.target.closest('[data-cl]');
+  if(cl){closePanel(cl.dataset.cl);return}
+  const tb=e.target.closest('[data-tool]');
+  if(tb){setTool(tb.dataset.tool)}
+});
+
+// ════════════════════════════════════════════════════════════════════
+// UTIL
+// ════════════════════════════════════════════════════════════════════
+const setText=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
+const setAttr=(id,a,v)=>{const el=document.getElementById(id);if(el)el.setAttribute(a,v)};
+</script>
+</body>
+</html>

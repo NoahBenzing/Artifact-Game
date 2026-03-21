@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<title>NOAH — Northern Oklahoma Arrowhead Hunting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Mono:wght@300;400;500&family=Lora:ital,wght@0,400;1,400&display=swap"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#080604;font-family:'DM Mono','Courier New',monospace}
+button{cursor:pointer;border:none;background:none;font:inherit}
+input,select,textarea{font:inherit}
+
+:root{
+  --amber:#c47a3a;--amber2:#d4955a;--amber3:#e8b87a;--gold:#c9a055;
+  --bone:#f5edda;--stone:#8a7a68;--stone2:#b0a090;--lime:#d8ceba;
+  --ink:#0d0906;--soil:#1a120a;--clay:#5c3e26;--river:#2a4a5a;
+  --fd:'Playfair Display',Georgia,serif;--fm:'DM Mono','Courier New',monospace;--fb:'Lora',Georgia,serif;
+  --eexp:cubic-bezier(.16,1,.3,1);--espring:cubic-bezier(.34,1.56,.64,1);
+}
+
+/* ── FULLSCREEN CANVAS ── */
+#world{display:block;width:100%;height:100%;image-rendering:pixelated;cursor:none}
+
+/* ── CROSSHAIR ── */
+#xhair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:10;opacity:.7}
+#xhair::before,#xhair::after{content:'';position:absolute;background:rgba(232,184,122,.8)}
+#xhair::before{width:14px;height:1px;top:0;left:-7px}
+#xhair::after{width:1px;height:14px;top:-7px;left:0}
+#xhair-dot{width:3px;height:3px;border-radius:50%;background:var(--amber3);position:absolute;top:-1.5px;left:-1.5px;box-shadow:0 0 4px var(--amber)}
+
+/* ── HUD CONTAINER ── */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:20}
+
+/* Compass bar */
+#compass{position:absolute;top:0;left:50%;transform:translateX(-50%);width:280px;padding:8px 0 6px;background:linear-gradient(to bottom,rgba(13,9,6,.85),transparent);text-align:center;font-family:var(--fm);font-size:9px;letter-spacing:3px;color:var(--amber);text-transform:uppercase}
+#compass-bar{display:flex;justify-content:center;gap:0;font-size:8px;letter-spacing:2px;margin-top:2px}
+.cdir{padding:0 6px;color:rgba(201,160,85,.35)}
+.cdir.n{color:var(--amber);font-weight:500}
+
+/* Top-left GPS/time panel */
+#top-left{position:absolute;top:0;left:0;display:flex;flex-direction:column;gap:0}
+.tl-cell{padding:8px 14px;background:rgba(13,9,6,.8);backdrop-filter:blur(8px);border-right:1px solid rgba(201,160,85,.08);border-bottom:1px solid rgba(201,160,85,.08)}
+.tl-label{font-size:7px;letter-spacing:3px;text-transform:uppercase;color:var(--amber);opacity:.5}
+.tl-val{font-size:11px;color:var(--lime);letter-spacing:.5px;margin-top:1px}
+.tl-val.bright{color:var(--amber3)}
+
+/* Condition strip */
+#cond-strip{position:absolute;top:0;right:0;display:flex;flex-direction:column;gap:0}
+.cs-cell{padding:7px 14px;background:rgba(13,9,6,.75);backdrop-filter:blur(8px);border-left:1px solid rgba(201,160,85,.08);border-bottom:1px solid rgba(201,160,85,.06);display:flex;align-items:center;gap:7px}
+.cs-dot{width:5px;height:5px;border-radius:50%;background:var(--stone)}
+.cs-dot.gr{background:var(--gold);box-shadow:0 0 5px var(--gold)}
+.cs-dot.go{background:#80aa60;box-shadow:0 0 4px #60aa40}
+.cs-dot.po{background:#aa6050}
+.cs-txt{font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:var(--stone2)}
+
+/* Skill/survey bar bottom-right */
+#skills{position:absolute;bottom:76px;right:0;padding:12px 16px;background:rgba(13,9,6,.8);backdrop-filter:blur(8px);border-top:1px solid rgba(201,160,85,.1);border-left:1px solid rgba(201,160,85,.06);display:flex;flex-direction:column;gap:5px;min-width:160px}
+.sk-row{display:flex;align-items:center;gap:8px}
+.sk-name{font-size:7px;letter-spacing:2px;text-transform:uppercase;color:var(--stone);min-width:48px;text-align:right}
+.sk-track{flex:1;height:1px;background:rgba(255,255,255,.07);position:relative}
+.sk-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8b4513,var(--gold));transition:width .6s var(--eexp)}
+.sk-fill::after{content:'';position:absolute;right:-2px;top:-2px;width:5px;height:5px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold)}
+
+/* Controls hint bottom-center */
+#controls{position:absolute;bottom:0;left:50%;transform:translateX(-50%);padding:10px 24px 12px;background:linear-gradient(to top,rgba(13,9,6,.85),transparent);font-size:8px;letter-spacing:2px;color:rgba(201,160,85,.4);text-align:center;white-space:nowrap}
+#controls span{color:rgba(201,160,85,.65);margin:0 2px}
+
+/* Tool tray bottom-left */
+#tools{position:absolute;bottom:0;left:0;display:flex;pointer-events:auto}
+.tool{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 12px;background:rgba(13,9,6,.85);backdrop-filter:blur(8px);border-top:1px solid rgba(201,160,85,.1);border-right:1px solid rgba(201,160,85,.05);font-size:7px;letter-spacing:1.5px;text-transform:uppercase;color:var(--stone);cursor:pointer;position:relative;overflow:hidden;transition:color .2s}
+.tool-ic{font-size:15px;line-height:1}
+.tool::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--amber);transform:scaleX(0);transition:transform .2s}
+.tool:hover{color:var(--stone2)}
+.tool:hover::after{transform:scaleX(.5)}
+.tool.act{color:var(--amber3);border-top-color:rgba(201,160,85,.25)}
+.tool.act::after{transform:scaleX(1)}
+
+/* Investigate prompt */
+#inv-prompt{position:absolute;bottom:100px;left:50%;transform:translateX(-50%);background:rgba(13,9,6,.9);backdrop-filter:blur(12px);border:1px solid rgba(201,160,85,.3);border-radius:3px;padding:10px 20px;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--amber3);display:none;animation:pulse-border 1.5s ease-in-out infinite;text-align:center}
+@keyframes pulse-border{0%,100%{border-color:rgba(201,160,85,.2)}50%{border-color:rgba(201,160,85,.6)}}
+#inv-prompt small{display:block;font-size:7px;letter-spacing:2px;color:var(--stone);margin-top:3px}
+
+/* Wildlife ticker */
+#wlt{position:absolute;top:80px;right:16px;background:rgba(13,9,6,.92);backdrop-filter:blur(16px);border:1px solid rgba(201,160,85,.15);border-radius:4px;padding:10px 14px;display:flex;align-items:flex-start;gap:10px;max-width:240px;pointer-events:none;opacity:0;transform:translateX(12px);transition:all .5s var(--eexp)}
+#wlt.on{opacity:1;transform:translateX(0)}
+#wl-ic{font-size:20px;margin-top:1px}
+#wl-tx{font-family:var(--fb);font-size:11px;font-style:italic;color:var(--stone2);line-height:1.5}
+#wl-tx strong{display:block;font-family:var(--fm);font-style:normal;font-size:7px;letter-spacing:2.5px;text-transform:uppercase;color:var(--amber);font-weight:400;margin-bottom:3px;opacity:.7}
+
+/* ── HAND WITH LENS (first-person prop) ── */
+#hand-prop{position:fixed;bottom:0;right:0;width:260px;height:180px;pointer-events:none;z-index:15}
+#hand-canvas{width:100%;height:100%}
+
+/* ── SCREENS ── */
+.screen{position:fixed;inset:0;display:none;z-index:100}
+.screen.on{display:flex}
+
+/* MENU */
+#s-menu{background:#080604;align-items:center;justify-content:center;flex-direction:column}
+#mbg-canvas{position:absolute;inset:0;width:100%;height:100%}
+#menu-vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,transparent 10%,rgba(8,6,4,.88) 65%);pointer-events:none}
+.menu-inner{position:relative;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center}
+.menu-ey{font-size:8px;letter-spacing:8px;color:var(--amber);text-transform:uppercase;opacity:.6;margin-bottom:14px;animation:fup 1s var(--eexp) .2s both}
+.menu-title{font-family:var(--fd);font-size:clamp(56px,8vw,100px);font-weight:900;line-height:.9;letter-spacing:-2px;color:var(--bone);text-shadow:0 0 100px rgba(201,160,85,.2),0 2px 6px rgba(0,0,0,.9);animation:fup 1s var(--eexp) .4s both}
+.menu-title em{font-style:italic;color:var(--amber2)}
+.menu-rule{width:60px;height:1px;background:linear-gradient(90deg,transparent,var(--amber),transparent);margin:22px auto;animation:fin 1s var(--eexp) .7s both}
+.menu-tag{font-family:var(--fb);font-size:13px;font-style:italic;color:var(--stone2);max-width:340px;line-height:1.8;animation:fup 1s var(--eexp) .85s both;margin-bottom:32px}
+.menu-nav{display:flex;flex-direction:column;gap:7px;min-width:240px;animation:fup 1s var(--eexp) 1s both}
+.mbtn{position:relative;padding:13px 32px;font-size:9px;font-weight:500;letter-spacing:4px;text-transform:uppercase;color:var(--stone2);border-radius:2px;overflow:hidden;transition:color .3s,letter-spacing .3s}
+.mbtn::before{content:'';position:absolute;inset:0;background:rgba(201,160,85,.06);border:1px solid rgba(201,160,85,.14);transition:all .3s}
+.mbtn:hover{color:var(--bone);letter-spacing:5px}
+.mbtn:hover::before{background:rgba(201,160,85,.12);border-color:rgba(201,160,85,.35)}
+.mbtn.p{color:var(--ink)}
+.mbtn.p::before{background:linear-gradient(135deg,var(--amber2),#8b4513);border-color:var(--amber)}
+.mbtn.p:hover::before{background:linear-gradient(135deg,var(--gold),var(--amber));box-shadow:0 0 24px rgba(201,160,85,.25)}
+.menu-leg{font-size:7px;letter-spacing:1px;color:var(--clay);max-width:380px;line-height:2.2;margin-top:32px;animation:fin 1.2s var(--eexp) 1.3s both}
+@keyframes fup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fin{from{opacity:0}to{opacity:1}}
+
+/* POINTER LOCK PROMPT */
+#s-lock{background:rgba(8,6,4,.96);align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;backdrop-filter:blur(8px)}
+.lock-title{font-family:var(--fd);font-size:28px;font-style:italic;color:var(--bone)}
+.lock-sub{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--stone);max-width:340px;line-height:2}
+.lock-key{display:inline-block;padding:4px 10px;background:rgba(201,160,85,.12);border:1px solid rgba(201,160,85,.3);border-radius:2px;color:var(--amber3)}
+
+/* FIND PANEL */
+#s-find{background:rgba(13,9,6,.97);align-items:center;justify-content:center;backdrop-filter:blur(16px)}
+.find-card{background:rgba(26,18,10,.98);border:1px solid rgba(201,160,85,.22);border-radius:6px;width:min(90vw,580px);max-height:85vh;overflow-y:auto;display:flex;flex-direction:column;animation:card-in .4s var(--eexp)}
+@keyframes card-in{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:none}}
+.fc-head{padding:16px 20px;background:linear-gradient(135deg,rgba(201,160,85,.1),transparent);border-bottom:1px solid rgba(201,160,85,.12);display:flex;align-items:flex-start;gap:14px}
+.fc-icon{font-size:40px;filter:drop-shadow(0 2px 12px rgba(0,0,0,.8))}
+.fc-ey{font-size:7px;letter-spacing:3px;text-transform:uppercase;color:var(--amber);opacity:.6;margin-bottom:4px}
+.fc-title{font-family:var(--fd);font-size:22px;color:var(--bone)}
+.fc-period{font-size:9px;letter-spacing:2px;color:var(--stone);margin-top:3px}
+.fc-close{margin-left:auto;font-size:20px;color:var(--stone);padding:4px;transition:color .15s}
+.fc-close:hover{color:var(--bone)}
+
+.fc-body{padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.fc-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fc-meta-item{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);border-radius:3px;padding:8px 12px}
+.fc-meta-label{font-size:7px;letter-spacing:2px;text-transform:uppercase;color:var(--stone);margin-bottom:3px}
+.fc-meta-val{font-size:13px;color:var(--lime);font-family:var(--fb)}
+
+.fc-diag{background:rgba(201,160,85,.04);border:1px solid rgba(201,160,85,.1);border-radius:3px;padding:12px 14px}
+.fc-diag-title{font-size:7px;letter-spacing:3px;text-transform:uppercase;color:var(--amber);opacity:.6;margin-bottom:8px}
+.fc-diag-item{font-family:var(--fb);font-size:12px;color:var(--stone2);padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);line-height:1.5}
+.fc-diag-item:last-child{border-bottom:none}
+.fc-diag-item::before{content:'·  ';color:var(--amber);opacity:.5}
+
+.id-panel{background:rgba(255,255,255,.03);border:1px solid rgba(201,160,85,.1);border-radius:3px;overflow:hidden}
+.id-head{font-size:7px;letter-spacing:3px;text-transform:uppercase;color:var(--amber);opacity:.55;padding:7px 12px;background:rgba(201,160,85,.05);border-bottom:1px solid rgba(201,160,85,.1)}
+.id-row{display:flex;align-items:flex-start;gap:12px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.04)}
+.id-row:last-child{border-bottom:none}
+.id-pct{font-size:12px;font-weight:500;color:var(--amber3);min-width:34px}
+.id-pct.dim{color:var(--stone)}
+.id-type{font-family:var(--fd);font-size:14px;color:var(--lime)}
+.id-reason{font-family:var(--fb);font-size:11px;font-style:italic;color:var(--stone);margin-top:2px;line-height:1.4}
+
+.fc-actions{display:flex;gap:7px;padding:0 20px 18px}
+.btn{padding:10px 22px;font-size:8px;letter-spacing:3px;text-transform:uppercase;border-radius:2px;transition:all .2s}
+.btn.p{background:linear-gradient(135deg,var(--amber2),#8b4513);color:var(--ink);font-weight:500;box-shadow:0 2px 8px rgba(196,122,58,.28)}
+.btn.p:hover{box-shadow:0 4px 16px rgba(196,122,58,.4);transform:translateY(-1px)}
+.btn.g{color:var(--stone);border:1px solid rgba(255,255,255,.1)}
+.btn.g:hover{color:var(--stone2);background:rgba(255,255,255,.04)}
+.btn.d{color:var(--stone);border:1px solid transparent}
+.btn.d:hover{color:var(--stone2)}
+
+/* CATALOG FORM */
+#s-catalog{background:rgba(13,9,6,.97);align-items:center;justify-content:center;backdrop-filter:blur(16px)}
+.cat-card{background:rgba(26,18,10,.98);border:1px solid rgba(201,160,85,.2);border-radius:6px;width:min(90vw,660px);max-height:88vh;overflow:hidden;display:flex;flex-direction:column;animation:card-in .4s var(--eexp)}
+.cat-scroll{flex:1;overflow-y:auto;padding:18px 22px}
+.fsec{margin-bottom:18px}
+.fsl{font-size:7px;letter-spacing:4px;text-transform:uppercase;color:var(--amber);opacity:.55;padding-bottom:7px;margin-bottom:10px;border-bottom:1px solid rgba(201,160,85,.1)}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.fgrid .full{grid-column:1/-1}
+.ff{display:flex;flex-direction:column;gap:4px}
+.ff label{font-size:7px;letter-spacing:2px;text-transform:uppercase;color:var(--stone)}
+.ff input,.ff select,.ff textarea{background:rgba(255,255,255,.05);border:1px solid rgba(201,160,85,.2);border-radius:2px;padding:7px 10px;color:var(--lime);font-size:12px;outline:none;transition:border-color .2s}
+.ff input:focus,.ff select:focus,.ff textarea:focus{border-color:rgba(201,160,85,.5)}
+.ff input[readonly]{opacity:.4;cursor:not-allowed}
+.ff textarea{resize:vertical;min-height:60px;line-height:1.7}
+.ff select option{background:var(--soil)}
+.cat-foot{display:flex;gap:7px;justify-content:flex-end;padding:14px 22px;border-top:1px solid rgba(201,160,85,.1);background:rgba(0,0,0,.25);flex-shrink:0}
+
+/* CURATOR RESULT */
+#s-result{background:rgba(13,9,6,.97);align-items:center;justify-content:center;backdrop-filter:blur(16px)}
+.res-card{background:rgba(26,18,10,.98);border:1px solid rgba(201,160,85,.2);border-radius:6px;width:min(90vw,500px);padding:36px 40px;text-align:center;animation:card-in .5s var(--espring)}
+.res-score{font-family:var(--fd);font-size:64px;font-weight:900;color:var(--amber3);line-height:1}
+.res-score small{font-size:16px;color:var(--stone);font-family:var(--fm);letter-spacing:2px}
+.res-label{font-size:9px;letter-spacing:4px;text-transform:uppercase;color:var(--amber);opacity:.6;margin-top:4px;margin-bottom:20px}
+.res-fb{text-align:left;margin-bottom:20px;max-height:200px;overflow-y:auto}
+.res-line{font-family:var(--fb);font-size:12px;color:var(--stone2);padding:4px 0;border-bottom:1px solid rgba(255,255,255,.04);line-height:1.6}
+
+/* NOTEBOOK */
+#s-notebook{background:rgba(13,9,6,.95);align-items:center;justify-content:center;backdrop-filter:blur(16px)}
+.nb-card{background:rgba(26,18,10,.98);border:1px solid rgba(201,160,85,.2);border-radius:6px;width:min(90vw,480px);max-height:80vh;display:flex;flex-direction:column;animation:card-in .4s var(--eexp)}
+.nb-area{flex:1;padding:16px;background:transparent;border:none;color:var(--lime);font-family:var(--fb);font-size:13px;resize:none;outline:none;min-height:200px;line-height:2.1;background-image:repeating-linear-gradient(transparent,transparent 32px,rgba(201,160,85,.05) 32px,rgba(201,160,85,.05) 33px)}
+.nb-area::placeholder{color:var(--clay);font-style:italic}
+.nb-foot{padding:10px 14px;border-top:1px solid rgba(201,160,85,.1);display:flex;justify-content:flex-end;gap:7px}
+
+/* CATALOG VIEW */
+#s-catview{background:var(--soil);flex-direction:column;overflow:hidden}
+.sv-hdr{display:flex;align-items:center;gap:16px;padding:16px 28px;background:rgba(13,9,6,.7);backdrop-filter:blur(12px);border-bottom:1px solid rgba(201,160,85,.1);flex-shrink:0}
+.sv-title{font-family:var(--fd);font-size:20px;font-style:italic;color:var(--bone);flex:1}
+.bk{font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--stone);padding:7px 0;transition:color .2s}
+.bk:hover{color:var(--amber3)}
+.sv-body{flex:1;overflow-y:auto;padding:24px 28px}
+.ce{display:grid;grid-template-columns:90px 1fr auto;gap:0 16px;padding:16px 20px;background:rgba(255,255,255,.018);border:1px solid rgba(201,160,85,.09);border-radius:3px;margin-bottom:8px;transition:all .2s;align-items:start}
+.ce:hover{background:rgba(255,255,255,.03);border-color:rgba(201,160,85,.2)}
+.ce-id{font-size:8px;color:var(--stone);line-height:1.6;word-break:break-all}
+.ce-type{font-family:var(--fd);font-size:15px;color:var(--bone);margin-bottom:3px}
+.ce-meta{font-size:8px;color:var(--stone);line-height:2}
+.ce-sc{font-family:var(--fd);font-size:20px;color:var(--amber3);text-align:right}
+.ce-sc small{display:block;font-size:7px;letter-spacing:2px;color:var(--stone);margin-top:1px}
+.empty-st{text-align:center;padding:70px;font-family:var(--fd);font-size:16px;font-style:italic;color:var(--clay)}
+
+/* LOADING */
+#s-load{background:#080604;align-items:center;justify-content:center;flex-direction:column}
+.ld-title{font-family:var(--fd);font-size:60px;font-weight:900;color:var(--bone);letter-spacing:2px;text-shadow:0 0 80px rgba(201,160,85,.2)}
+.ld-title em{font-style:italic;color:var(--amber2)}
+.ld-sub{font-size:9px;letter-spacing:5px;text-transform:uppercase;color:var(--amber);opacity:.6;margin-top:10px;margin-bottom:22px}
+.ld-track{width:240px;height:1px;background:rgba(201,160,85,.15);position:relative}
+.ld-bar{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#8b4513,var(--gold));width:0%;transition:width .5s var(--eexp);box-shadow:0 0 14px var(--gold)}
+.ld-stat{font-size:8px;letter-spacing:2px;color:var(--stone);text-transform:uppercase;margin-top:10px;height:12px}
+
+/* ETHICS TOAST */
+#ethics-toast{position:fixed;top:80px;left:50%;transform:translateX(-50%);background:rgba(13,9,6,.95);backdrop-filter:blur(12px);border:1px solid rgba(201,160,85,.3);border-radius:4px;padding:12px 20px;max-width:400px;text-align:center;z-index:300;display:none}
+#ethics-toast.on{display:block;animation:toast-in .4s var(--eexp)}
+@keyframes toast-in{from{opacity:0;transform:translateX(-50%) translateY(-8px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+.et-title{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--amber3);margin-bottom:5px}
+.et-body{font-family:var(--fb);font-size:12px;color:var(--stone2);line-height:1.7}
+
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--clay);border-radius:2px}
+</style>
+</head>
+<body>
+
+<!-- ══ LOADING ═════════════════════════════════════════════════════════════ -->
+<div id="s-load" class="screen on">
+  <h1 class="ld-title">N<em>OAH</em></h1>
+  <p class="ld-sub">Northern Oklahoma Arrowhead Hunting</p>
+  <div class="ld-track"><div id="ld-bar" class="ld-bar"></div></div>
+  <p id="ld-stat" class="ld-stat">Initializing…</p>
+</div>
+
+<!-- ══ MENU ════════════════════════════════════════════════════════════════ -->
+<div id="s-menu" class="screen">
+  <canvas id="mbg-canvas"></canvas>
+  <div id="menu-vig"></div>
+  <div class="menu-inner">
+    <p class="menu-ey">Arkansas River · Kay County · Ponca City Region</p>
+    <h1 class="menu-title">N<em>OAH</em></h1>
+    <div class="menu-rule"></div>
+    <p class="menu-tag">Walk the river terraces.<br>Read the gravel bars at dawn.</p>
+    <nav class="menu-nav">
+      <button class="mbtn p" data-go="game">▶ Begin Survey</button>
+      <button class="mbtn" data-go="catview">Field Catalog</button>
+      <button class="mbtn" data-go="howto">How to Play</button>
+    </nav>
+    <p class="menu-leg">Surface survey only · No digging · No collecting<br>Respect tribal sovereignty and all applicable law</p>
+  </div>
+</div>
+
+<!-- ══ HOW TO PLAY ══════════════════════════════════════════════════════════ -->
+<div id="s-howto" class="screen" style="background:rgba(8,6,4,.97);align-items:center;justify-content:center;flex-direction:column;gap:24px">
+  <div style="max-width:520px;text-align:center">
+    <p style="font-size:8px;letter-spacing:5px;color:var(--amber);text-transform:uppercase;opacity:.6;margin-bottom:14px">Field Manual</p>
+    <h2 style="font-family:var(--fd);font-size:32px;color:var(--bone);font-style:italic;margin-bottom:16px">How to Survey</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left;margin-bottom:24px">
+      <div style="background:rgba(255,255,255,.03);border:1px solid rgba(201,160,85,.1);border-radius:3px;padding:14px 16px">
+        <div style="font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--amber);margin-bottom:8px">Movement</div>
+        <div style="font-family:var(--fb);font-size:12px;color:var(--stone2);line-height:1.9">
+          <b style="color:var(--amber3)">WASD</b> — Walk<br>
+          <b style="color:var(--amber3)">Mouse</b> — Look around<br>
+          <b style="color:var(--amber3)">Click</b> — Lock mouse<br>
+          <b style="color:var(--amber3)">ESC</b> — Release mouse
+        </div>
+      </div>
+      <div style="background:rgba(255,255,255,.03);border:1px solid rgba(201,160,85,.1);border-radius:3px;padding:14px 16px">
+        <div style="font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--amber);margin-bottom:8px">Field Actions</div>
+        <div style="font-family:var(--fb);font-size:12px;color:var(--stone2);line-height:1.9">
+          <b style="color:var(--amber3)">E</b> — Investigate find<br>
+          <b style="color:var(--amber3)">N</b> — Field notebook<br>
+          <b style="color:var(--amber3)">C</b> — Catalog viewer<br>
+          <b style="color:var(--amber3)">F</b> — Toggle focus mode
+        </div>
+      </div>
+      <div style="background:rgba(255,255,255,.03);border:1px solid rgba(201,160,85,.1);border-radius:3px;padding:14px 16px;grid-column:1/-1">
+        <div style="font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--amber);margin-bottom:8px">Detection Tips</div>
+        <div style="font-family:var(--fb);font-size:12px;color:var(--stone2);line-height:1.9">
+          Survey at <b style="color:var(--amber3)">dawn or dusk</b> — low-angle light produces edge shine on worked stone.<br>
+          <b style="color:var(--amber3)">Gravel bars</b> and <b style="color:var(--amber3)">cutbanks</b> have the highest find rates.<br>
+          Walk <b style="color:var(--amber3)">parallel transects</b> slowly — don't rush. Look down and ahead.
+        </div>
+      </div>
+    </div>
+    <p style="font-family:var(--fb);font-size:12px;color:var(--stone);font-style:italic;line-height:1.8">No digging. No collecting. Leave everything in place.<br>Respect tribal sovereignty and cultural resources.</p>
+    <button class="mbtn p" data-go="menu" style="margin-top:20px">← Back to Menu</button>
+  </div>
+</div>
+
+<!-- ══ POINTER LOCK PROMPT ══════════════════════════════════════════════════ -->
+<div id="s-lock" class="screen">
+  <div class="lock-title">Click to Begin Survey</div>
+  <p class="lock-sub">Click anywhere to lock the cursor<br>and enter first-person view<br><span class="lock-key">ESC</span> to pause &nbsp;&nbsp; <span class="lock-key">WASD</span> to walk &nbsp;&nbsp; <span class="lock-key">Mouse</span> to look</p>
+  <button class="mbtn p" id="lock-btn" style="margin-top:8px">Enter Survey Area</button>
+</div>
+
+<!-- ══ GAME WORLD ════════════════════════════════════════════════════════════ -->
+<canvas id="world"></canvas>
+
+<!-- HUD (always present but hidden when not in game) -->
+<div id="hud" style="display:none">
+  <div id="top-left">
+    <div class="tl-cell"><div class="tl-label">GPS Position</div><div class="tl-val" id="h-gps">36.7231°N 97.0842°W</div></div>
+    <div class="tl-cell"><div class="tl-label">Time</div><div class="tl-val bright" id="h-time">07:22 AM</div></div>
+    <div class="tl-cell"><div class="tl-label">Grid</div><div class="tl-val" id="h-grid">A-01</div></div>
+  </div>
+  <div id="cond-strip">
+    <div class="cs-cell"><div class="cs-dot" id="cs-l"></div><span class="cs-txt" id="cs-lt">—</span></div>
+    <div class="cs-cell"><div class="cs-dot" id="cs-s"></div><span class="cs-txt" id="cs-st">—</span></div>
+  </div>
+  <div id="compass">
+    <div id="h-bearing">N 0°</div>
+    <div id="compass-bar">
+      <span class="cdir">SW</span><span class="cdir">W</span><span class="cdir">NW</span>
+      <span class="cdir n" id="c-n">N</span>
+      <span class="cdir">NE</span><span class="cdir">E</span><span class="cdir">SE</span>
+    </div>
+  </div>
+  <div id="skills">
+    <div class="sk-row"><span class="sk-name">Survey</span><div class="sk-track"><div class="sk-fill" id="sk-survey" style="width:12%"></div></div></div>
+    <div class="sk-row"><span class="sk-name">ID</span><div class="sk-track"><div class="sk-fill" id="sk-id" style="width:0%"></div></div></div>
+    <div class="sk-row"><span class="sk-name">Geology</span><div class="sk-track"><div class="sk-fill" id="sk-geo" style="width:0%"></div></div></div>
+  </div>
+  <div id="tools">
+    <div class="tool act" data-tool="scan"><span class="tool-ic">👁</span>Scan</div>
+    <div class="tool" data-tool="lens" id="tool-lens"><span class="tool-ic">🔍</span>Lens</div>
+    <div class="tool" data-tool="notebook" id="tool-nb"><span class="tool-ic">📓</span>Notes</div>
+    <div class="tool" data-tool="camera"><span class="tool-ic">📷</span>Photo</div>
+  </div>
+  <div id="controls">
+    <span>WASD</span> Walk &nbsp;·&nbsp; <span>Mouse</span> Look &nbsp;·&nbsp; <span>E</span> Investigate &nbsp;·&nbsp; <span>N</span> Notebook &nbsp;·&nbsp; <span>ESC</span> Pause
+  </div>
+  <div id="inv-prompt">
+    ◈ Surface Find Detected
+    <small>Press <b>E</b> to investigate</small>
+  </div>
+  <div id="wlt"><span id="wl-ic">🦌</span><div id="wl-tx"><strong>Wildlife</strong>—</div></div>
+</div>
+
+<!-- Crosshair -->
+<div id="xhair" style="display:none"><div id="xhair-dot"></div></div>
+
+<!-- Hand prop canvas -->
+<canvas id="hand-canvas" style="position:fixed;bottom:0;right:0;width:260px;height:180px;pointer-events:none;z-index:15;display:none"></canvas>
+
+<!-- Ethics toast -->
+<div id="ethics-toast">
+  <div class="et-title" id="et-title">Note</div>
+  <div class="et-body" id="et-body"></div>
+</div>
+
+<!-- ══ FIND INVESTIGATION ════════════════════════════════════════════════════ -->
+<div id="s-find" class="screen">
+  <div class="find-card">
+    <div class="fc-head">
+      <div class="fc-icon" id="fc-icon">🪨</div>
+      <div>
+        <div class="fc-ey">Surface Find · <span id="fc-terrain">—</span></div>
+        <div class="fc-title" id="fc-title">Investigating…</div>
+        <div class="fc-period" id="fc-period">—</div>
+      </div>
+      <button class="fc-close" data-go-back>×</button>
+    </div>
+    <div class="fc-body">
+      <div class="fc-meta" id="fc-meta"></div>
+      <div class="fc-diag">
+        <div class="fc-diag-title">Diagnostic Features</div>
+        <div id="fc-diag-list"></div>
+      </div>
+      <div class="id-panel">
+        <div class="id-head">Identification Assistant</div>
+        <div id="id-rows"></div>
+      </div>
+    </div>
+    <div class="fc-actions">
+      <button class="btn p" id="btn-catalog-open">Catalog This Find</button>
+      <button class="btn g" id="btn-photo">📷 Photograph</button>
+      <button class="btn d" data-go-back>Leave In Place</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CATALOG FORM ══════════════════════════════════════════════════════════ -->
+<div id="s-catalog" class="screen">
+  <div class="cat-card">
+    <div class="fc-head" style="flex-shrink:0">
+      <div style="flex:1"><div class="fc-ey">Field Documentation</div><div class="fc-title">New Catalog Entry</div></div>
+      <button class="fc-close" data-go-back>×</button>
+    </div>
+    <div class="cat-scroll">
+      <div class="fsec"><div class="fsl">Provenience</div>
+        <div class="fgrid">
+          <div class="ff"><label>Find ID</label><input id="ci" readonly/></div>
+          <div class="ff"><label>Date / Time</label><input id="cdt" readonly/></div>
+          <div class="ff"><label>GPS Latitude</label><input id="clat" type="number" step="0.0001"/></div>
+          <div class="ff"><label>GPS Longitude</label><input id="clon" type="number" step="0.0001"/></div>
+          <div class="ff"><label>Grid Cell</label><input id="cgr"/></div>
+          <div class="ff full"><label>Site Description</label><textarea id="csite" placeholder="Gravel bar, terrace, plowed field, cutbank…"></textarea></div>
+        </div>
+      </div>
+      <div class="fsec"><div class="fsl">Typology</div>
+        <div class="fgrid">
+          <div class="ff"><label>Typology</label><input id="ctyp" placeholder="e.g. Dalton, Scallorn…"/></div>
+          <div class="ff"><label>Cultural Attribution</label><select id="ccul">
+            <option>Unknown</option><option>Paleoindian (13,000–8,000 BP)</option><option>Early Archaic (8,000–5,000 BP)</option><option>Middle Archaic (5,000–3,000 BP)</option><option>Late Archaic (3,000–2,000 BP)</option><option>Woodland (2,000–1,000 BP)</option><option>Plains Village / Late Prehistoric (1,000–500 BP)</option>
+          </select></div>
+        </div>
+      </div>
+      <div class="fsec"><div class="fsl">Material Description</div>
+        <div class="fgrid">
+          <div class="ff"><label>Raw Material</label><select id="cmat"><option>Kay County chert</option><option>Ogallala chert</option><option>Florence A chert</option><option>Novaculite</option><option>Quartzite</option><option>Unknown chert</option></select></div>
+          <div class="ff"><label>Condition</label><select id="ccon"><option>Complete</option><option>Proximal fragment</option><option>Medial fragment</option><option>Distal fragment</option><option>Broken base</option><option>Debitage — primary flake</option><option>Debitage — secondary flake</option><option>Debitage — tertiary flake</option><option>Preform</option><option>Core</option></select></div>
+          <div class="ff"><label>Patina</label><select id="cpat"><option>None</option><option>Light chalky</option><option>Heavy chalky white</option><option>River polish</option><option>Differential (one face)</option><option>Heat-altered (reddish)</option></select></div>
+          <div class="ff"><label>Cortex %</label><input id="ccor" type="number" min="0" max="100" step="5"/></div>
+        </div>
+      </div>
+      <div class="fsec"><div class="fsl">Measurements (mm)</div>
+        <div class="fgrid">
+          <div class="ff"><label>Length</label><input id="clen" type="number" step="0.1"/></div>
+          <div class="ff"><label>Width</label><input id="cwid" type="number" step="0.1"/></div>
+          <div class="ff"><label>Thickness</label><input id="cthk" type="number" step="0.1"/></div>
+          <div class="ff"><label>Photography</label><select id="cpho"><option>Yes — with scale</option><option>Yes — without scale</option><option>No</option></select></div>
+        </div>
+      </div>
+      <div class="fsec"><div class="fsl">Field Notes</div>
+        <div class="fgrid"><div class="ff full"><label>Observations</label><textarea id="cnotes" rows="4" placeholder="Matrix, associated materials, orientation, clustering, detection cue…"></textarea></div></div>
+      </div>
+    </div>
+    <div class="cat-foot">
+      <button class="btn g" data-go-back>Cancel</button>
+      <button class="btn p" id="btn-submit">Submit Entry</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CURATOR RESULT ════════════════════════════════════════════════════════ -->
+<div id="s-result" class="screen">
+  <div class="res-card">
+    <div class="res-score" id="res-score">—<small>/ 100</small></div>
+    <div class="res-label">Catalog Entry Score</div>
+    <div class="res-fb" id="res-fb"></div>
+    <button class="btn p" data-go="game" id="btn-continue">Continue Survey</button>
+  </div>
+</div>
+
+<!-- ══ NOTEBOOK ══════════════════════════════════════════════════════════════ -->
+<div id="s-notebook" class="screen">
+  <div class="nb-card">
+    <div class="fc-head" style="flex-shrink:0"><div class="fc-title">Field Notebook</div><button class="fc-close" data-go-back>×</button></div>
+    <textarea id="nb-area" class="nb-area" placeholder="Survey notes, transect observations…&#10;&#10;Format: Time · Grid · Conditions · Notes"></textarea>
+    <div class="nb-foot"><button class="btn g" data-go-back>Close</button><button class="btn p" id="btn-save-nb">Save Note</button></div>
+  </div>
+</div>
+
+<!-- ══ CATALOG VIEW ══════════════════════════════════════════════════════════ -->
+<div id="s-catview" class="screen">
+  <div class="sv-hdr">
+    <button class="bk" data-go="menu">← Menu</button>
+    <h2 class="sv-title">Field Catalog</h2>
+    <button class="btn p" id="btn-export" style="font-size:7px;padding:7px 14px">Export JSON</button>
+  </div>
+  <div class="sv-body">
+    <div id="cat-list"></div>
+    <div id="cat-empty" class="empty-st">No catalog entries yet.<br>Begin a survey to record finds.</div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════════════
+
+const ARTIFACT_TYPES = [
+  {id:'clovis',label:'Clovis Point',cat:'point',period:'Paleoindian',color:'#d4b090',glintColor:'#e8c878',icon:'🏹',diag:['Distinctive flute channel on one or both faces','Concave base with basal grinding','Large (60–130mm length)'],size:{l:[60,130],w:[25,45],t:[6,12]},mats:['Florence A chert','Kay County chert'],rarity:.02,conf:.55},
+  {id:'folsom',label:'Folsom Point',cat:'point',period:'Paleoindian',color:'#c8a880',glintColor:'#e0c060',icon:'🏹',diag:['Deep fluting nearly full length','Extremely thin (often < 5mm)','Concave base with ears'],size:{l:[25,55],w:[15,28],t:[3,5]},mats:['Florence A chert','Kay County chert'],rarity:.01,conf:.45},
+  {id:'dalton',label:'Dalton Point',cat:'point',period:'Early Archaic',color:'#b89870',glintColor:'#d4a850',icon:'🏹',diag:['Concave base, often auriculate','Heavy resharpening — serrated, beveled edges','Basal grinding present'],size:{l:[35,85],w:[18,35],t:[5,10]},mats:['Kay County chert','Florence A chert','Novaculite'],rarity:.08,conf:.70},
+  {id:'kirk',label:'Kirk Corner-Notched',cat:'point',period:'Early Archaic',color:'#a08868',glintColor:'#c0a048',icon:'🏹',diag:['Deep corner notches forming a distinct stem','Serrated blade edges'],size:{l:[30,65],w:[18,35],t:[5,9]},mats:['Kay County chert','Ogallala chert'],rarity:.10,conf:.65},
+  {id:'harahey',label:'Harahey Knife',cat:'knife',period:'Late Archaic',color:'#b09070',glintColor:'#c8a850',icon:'🔪',diag:['Long leaf-shaped outline','No notching or stem','80–150mm length'],size:{l:[80,160],w:[35,60],t:[7,14]},mats:['Ogallala chert','Kay County chert'],rarity:.06,conf:.60},
+  {id:'scallorn',label:'Scallorn Point',cat:'point',period:'Late Prehistoric',color:'#989080',glintColor:'#b8a860',icon:'🏹',diag:['Small size (< 35mm)','Corner-notched with expanding stem','Very thin (2–4mm)'],size:{l:[15,35],w:[12,22],t:[2,4]},mats:['Kay County chert','Ogallala chert'],rarity:.15,conf:.78},
+  {id:'perdiz',label:'Perdiz Point',cat:'point',period:'Late Prehistoric',color:'#908878',glintColor:'#a89858',icon:'🏹',diag:['Triangular blade with expanding stem','Barbs often present at shoulder'],size:{l:[18,38],w:[12,22],t:[2,5]},mats:['Kay County chert'],rarity:.12,conf:.72},
+  {id:'preform',label:'Biface Preform',cat:'preform',period:null,color:'#887870',glintColor:'#a09060',icon:'🪨',diag:['Bifacially worked edges','Thicker than finished point','Irregular unfinished outline'],size:{l:[40,120],w:[25,55],t:[10,25]},mats:['Kay County chert','Ogallala chert'],rarity:.14,conf:.80},
+  {id:'core',label:'Lithic Core',cat:'core',period:null,color:'#706860',glintColor:'#908060',icon:'🪨',diag:['Multiple flake removal scars from one platform','Retains cortex on portions of surface'],size:{l:[50,200],w:[40,160],t:[30,120]},mats:['Kay County chert','Quartzite'],rarity:.18,conf:.85},
+  {id:'deb_sec',label:'Secondary Flake',cat:'debitage',period:null,color:'#807870',glintColor:'#988860',icon:'🪨',diag:['Partial cortex (10–50%) on dorsal surface','Multiple dorsal scars','Bulb of percussion visible'],size:{l:[15,60],w:[12,50],t:[3,15]},mats:['Kay County chert','Ogallala chert'],rarity:.30,conf:.88},
+  {id:'deb_ter',label:'Tertiary Flake',cat:'debitage',period:null,color:'#787068',glintColor:'#907860',icon:'🪨',diag:['No cortex on dorsal surface','Multiple overlapping scars','Often small (< 30mm)'],size:{l:[5,40],w:[5,35],t:[1,10]},mats:['Kay County chert','Ogallala chert','Florence A chert'],rarity:.35,conf:.92},
+];
+
+const TERRAIN_MAP = {
+  0:{label:'High River Terrace',sky:'#3a5870',ground:'#3a4a28',fog:'#4a5a38',periods:['Paleoindian','Early Archaic'],density:.4},
+  1:{label:'Low River Terrace',sky:'#3a5878',ground:'#3a5030',fog:'#4a6040',periods:['Woodland','Late Prehistoric'],density:.7},
+  2:{label:'Active Gravel Bar',sky:'#4a6080',ground:'#a09070',fog:'#a8a888',periods:['mixed'],density:.55},
+  3:{label:'Cutbank Exposure',sky:'#3a5068',ground:'#7a5235',fog:'#907060',periods:['mixed'],density:.8},
+  4:{label:'Agricultural Field',sky:'#4a5868',ground:'#4a3020',fog:'#5a4030',periods:['Late Prehistoric'],density:.6},
+  5:{label:'Osage Hills Scrub',sky:'#384828',ground:'#2a3818',fog:'#384828',periods:['Early Archaic'],density:.25},
+  6:{label:'Limestone Outcrop',sky:'#486070',ground:'#909080',fog:'#a0a090',periods:['mixed'],density:.55},
+};
+
+const WILDLIFE_DATA = [
+  {icon:'🦌',name:'White-tailed Deer',desc:'A doe pauses at the terrace edge, watching you. Deer trails often follow the same elevated ground humans preferred.',terrains:[0,1]},
+  {icon:'🦃',name:'Wild Turkey',desc:'A flock of turkeys has been scratching here — bare soil patches are worth scanning carefully for small points.',terrains:[4,0]},
+  {icon:'🦅',name:'Bald Eagle',desc:'An eagle circles low above the river bend. Its focus points toward the gravel bar ahead.',terrains:[2,3]},
+  {icon:'🪶',name:'Great Blue Heron',desc:'A heron stands motionless in the shallows. The gravel bar near it is worth a slow walk.',terrains:[2,3]},
+  {icon:'🦊',name:'Red Fox',desc:'A fox trots along the terrace edge. Old animal runs follow the same ground that people once walked.',terrains:[0,1]},
+  {icon:'🐍',name:'Prairie Rattlesnake',desc:'A rattle from the limestone — move slowly and watch where you step on rocky exposures.',terrains:[6,0]},
+  {icon:'🐦',name:'Painted Bunting',desc:'A brilliant bunting at the brush edge. These birds favor the ecotone between scrub and open field.',terrains:[5,0]},
+];
+
+const ETHICS_EVENTS = [
+  {title:'Dense Concentration Detected',body:'Multiple finds in this area suggest a significant surface scatter. Document carefully. Leave everything in place. Consider reporting to the Oklahoma Archaeological Survey.'},
+  {title:'Tribal Territory',body:'You are surveying within the historic territory of the Osage, Kaw, and Ponca peoples. Cultural materials found here belong to living communities. Approach with respect.'},
+];
+
+// ═══════════════════════════════════════════════════════════════════════
+// PRNG
+// ═══════════════════════════════════════════════════════════════════════
+class RNG {
+  constructor(s) { this.s = s >>> 0; }
+  next() { this.s ^= this.s<<13; this.s ^= this.s>>17; this.s ^= this.s<<5; return (this.s>>>0)/0xFFFFFFFF; }
+  r(a,b) { return a + this.next()*(b-a); }
+  i(a,b) { return Math.floor(this.r(a,b+1)); }
+  pick(a) { return a[Math.floor(this.next()*a.length)]; }
+  bool(p) { return this.next()<p; }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// WORLD MAP (tile-based open area, 64x64)
+// ═══════════════════════════════════════════════════════════════════════
+const MAP_W = 64, MAP_H = 64;
+const TILE = 4.0; // world units per tile
+
+function generateWorld(seed) {
+  const rng = new RNG(seed);
+  const map = new Uint8Array(MAP_W * MAP_H); // terrain type
+  const heights = new Float32Array(MAP_W * MAP_H); // ground height variation
+
+  // Fill with high terrace base
+  map.fill(0);
+
+  // River snaking across the map (gravel bar + low terrace)
+  const riverCenterZ = Math.floor(MAP_H * 0.55);
+  let riverX = Math.floor(MAP_W * 0.3);
+  for (let z = 0; z < MAP_H; z++) {
+    riverX += rng.i(-1, 1);
+    riverX = Math.max(5, Math.min(MAP_W - 10, riverX));
+    // Gravel bar (2-3 tiles wide)
+    for (let dx = -2; dx <= 2; dx++) {
+      const x = riverX + dx;
+      if (x >= 0 && x < MAP_W) {
+        map[z * MAP_W + x] = 2; // gravel bar
+        heights[z * MAP_W + x] = -0.3 + rng.r(-0.1, 0.1);
+      }
+    }
+    // Low terrace flanking
+    for (let dx = -5; dx <= 5; dx++) {
+      const x = riverX + dx;
+      if (Math.abs(dx) > 2 && x >= 0 && x < MAP_W) {
+        if (map[z * MAP_W + x] === 0) {
+          map[z * MAP_W + x] = 1;
+          heights[z * MAP_W + x] = rng.r(-0.1, 0.1);
+        }
+      }
+    }
+    // Occasional cutbank on outside bend
+    if (rng.bool(0.08)) {
+      const cbX = riverX + (rng.bool(0.5) ? 5 : -5);
+      if (cbX >= 0 && cbX < MAP_W) {
+        map[z * MAP_W + cbX] = 3;
+        heights[z * MAP_W + cbX] = 0.5;
+      }
+    }
+  }
+
+  // Agricultural field (upper left area)
+  for (let z = 2; z < Math.floor(MAP_H * 0.38); z++) {
+    for (let x = 2; x < Math.floor(MAP_W * 0.38); x++) {
+      if (map[z * MAP_W + x] === 0) map[z * MAP_W + x] = 4;
+    }
+  }
+
+  // Osage Hills / Cross Timbers (upper right)
+  for (let z = 2; z < Math.floor(MAP_H * 0.42); z++) {
+    for (let x = Math.floor(MAP_W * 0.6); x < MAP_W - 2; x++) {
+      if (map[z * MAP_W + x] === 0) {
+        map[z * MAP_W + x] = 5;
+        heights[z * MAP_W + x] = rng.r(0.2, 0.8);
+      }
+    }
+  }
+
+  // Limestone outcrops (scattered)
+  for (let i = 0; i < 8; i++) {
+    const ox = rng.i(4, MAP_W - 4), oz = rng.i(4, MAP_H - 4);
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const nx = ox + dx, nz = oz + dz;
+        if (nx >= 0 && nx < MAP_W && nz >= 0 && nz < MAP_H) {
+          map[nz * MAP_W + nx] = 6;
+          heights[nz * MAP_W + nx] = rng.r(0.3, 0.9);
+        }
+      }
+    }
+  }
+
+  // Ground height noise for all tiles
+  for (let i = 0; i < MAP_W * MAP_H; i++) {
+    if (heights[i] === 0) heights[i] = rng.r(-0.15, 0.15);
+  }
+
+  // Generate artifacts
+  const artifacts = [];
+  const artRng = new RNG(seed + 1234);
+  for (let z = 0; z < MAP_H; z++) {
+    for (let x = 0; x < MAP_W; x++) {
+      const tt = TERRAIN_MAP[map[z * MAP_W + x]];
+      if (!tt) continue;
+      if (!artRng.bool(tt.density * 0.06)) continue;
+
+      // Pick artifact type weighted by terrain period
+      const pool = ARTIFACT_TYPES.filter(a =>
+        !a.period || tt.periods.includes(a.period) || tt.periods.includes('mixed')
+      );
+      const total = pool.reduce((s, a) => s + a.rarity, 0);
+      let rand = artRng.next() * total;
+      let sel = pool[pool.length - 1];
+      for (const a of pool) { rand -= a.rarity; if (rand <= 0) { sel = a; break; } }
+
+      const def = sel;
+      const sr = def.size;
+      artifacts.push({
+        id: `A${Date.now().toString(36)}${Math.floor(artRng.next()*9999)}`,
+        typeId: def.id,
+        label: def.label,
+        cat: def.cat,
+        period: def.period,
+        mat: artRng.pick(def.mats),
+        diag: def.diag,
+        icon: def.icon,
+        color: def.color,
+        glintColor: def.glintColor,
+        length: Math.round(artRng.r(sr.l[0], sr.l[1]) * 10) / 10,
+        width: Math.round(artRng.r(sr.w[0], sr.w[1]) * 10) / 10,
+        thickness: Math.round(artRng.r(sr.t[0], sr.t[1]) * 10) / 10,
+        cortex: Math.round(artRng.r(0, 30)),
+        patina: artRng.pick(['None','Light chalky','River polish','Heavy chalky white']),
+        condition: artRng.pick(['Complete','Proximal fragment','Broken base','Debitage — secondary flake']),
+        wx: x * TILE + artRng.r(0.5, TILE - 0.5),
+        wz: z * TILE + artRng.r(0.5, TILE - 0.5),
+        groundY: heights[z * MAP_W + x] * 0.5,
+        found: false, cataloged: false,
+        conf: def.conf,
+      });
+    }
+  }
+
+  return { map, heights, artifacts };
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// RAYCASTER / 3D RENDERER
+// ═══════════════════════════════════════════════════════════════════════
+class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.W = canvas.width;
+    this.H = canvas.height;
+    // Lower resolution for performance, scale up
+    this.RW = Math.floor(this.W / 2);
+    this.RH = Math.floor(this.H / 2);
+    this.offscreen = document.createElement('canvas');
+    this.offscreen.width = this.RW;
+    this.offscreen.height = this.RH;
+    this.oc = this.offscreen.getContext('2d');
+    this.imgData = this.oc.createImageData(this.RW, this.RH);
+    this.zbuf = new Float32Array(this.RW);
+  }
+
+  resize() {
+    this.W = this.canvas.width = window.innerWidth;
+    this.H = this.canvas.height = window.innerHeight;
+    this.RW = Math.floor(this.W / 2);
+    this.RH = Math.floor(this.H / 2);
+    this.offscreen.width = this.RW;
+    this.offscreen.height = this.RH;
+    this.oc = this.offscreen.getContext('2d');
+    this.imgData = this.oc.createImageData(this.RW, this.RH);
+    this.zbuf = new Float32Array(this.RW);
+  }
+
+  // Parse hex color to rgb
+  hexRGB(hex) {
+    const h = hex.replace('#','');
+    return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+  }
+
+  // Mix two colors
+  mix(a, b, t) { return [a[0]+(b[0]-a[0])*t|0, a[1]+(b[1]-a[1])*t|0, a[2]+(b[2]-a[2])*t|0]; }
+
+  render(state) {
+    const { px, pz, angle, map, heights, artifacts, env, focusMode } = state;
+    const { RW, RH, imgData } = this;
+    const data = imgData.data;
+    const FOV = focusMode ? 0.55 : 0.75; // radians half-fov
+    const MAX_DIST = 28;
+    const FLOOR_Y = 1.0; // camera height above ground
+
+    const tt = TERRAIN_MAP[map[Math.floor(pz/TILE)*MAP_W + Math.floor(px/TILE)] || 0] || TERRAIN_MAP[0];
+    const skyRGB = this.hexRGB(tt.sky);
+    const groundRGB = this.hexRGB(tt.ground);
+    const fogRGB = this.hexRGB(tt.fog);
+
+    // Time-of-day tint
+    const h = env.hour;
+    let lightR=1, lightG=1, lightB=1, ambientIntensity=1;
+    if (h < 7 || h >= 20) { lightR=0.15; lightG=0.1; lightB=0.2; ambientIntensity=0.1; }
+    else if (h < 8 || h >= 19) { lightR=1.1; lightG=0.55; lightB=0.2; ambientIntensity=0.75; }
+    else if (h < 9 || h >= 17) { lightR=1.05; lightG=0.8; lightB=0.5; ambientIntensity=0.9; }
+    else { lightR=1; lightG=0.97; lightB=0.88; ambientIntensity=1; }
+
+    // Cast rays column by column
+    this.zbuf.fill(MAX_DIST);
+    for (let col = 0; col < RW; col++) {
+      const rayAngle = angle - FOV + (col / RW) * FOV * 2;
+      const rdx = Math.sin(rayAngle);
+      const rdz = Math.cos(rayAngle);
+
+      // Floor/ceiling casting for this column
+      for (let row = 0; row < RH; row++) {
+        const screenY = row / RH; // 0=top, 1=bottom
+        const horizY = 0.48 + Math.sin(angle * 0.01) * 0.01; // slight tilt
+        let r, g, b;
+
+        if (screenY < horizY) {
+          // SKY
+          const skyT = screenY / horizY;
+          const skyDark = [skyRGB[0]*0.4|0, skyRGB[1]*0.4|0, skyRGB[2]*0.5|0];
+          const mixed = this.mix(skyDark, skyRGB, skyT);
+
+          // Sun glow
+          let sunAngleRad = ((h - 6) / 14) * Math.PI;
+          if (sunAngleRad < 0) sunAngleRad = 0;
+          const sunDirX = Math.sin(sunAngleRad * 1.5);
+          const sunDirZ = Math.cos(sunAngleRad);
+          const rayDot = rdx * sunDirX + rdz * sunDirZ;
+          const sunGlow = Math.max(0, rayDot) ** 12;
+          mixed[0] = Math.min(255, mixed[0] + sunGlow * 220 * lightR | 0);
+          mixed[1] = Math.min(255, mixed[1] + sunGlow * 140 * lightG | 0);
+          mixed[2] = Math.min(255, mixed[2] + sunGlow * 60 * lightB | 0);
+
+          r = mixed[0] * lightR | 0; g = mixed[1] * lightG | 0; b = mixed[2] * lightB | 0;
+
+        } else {
+          // GROUND (floor casting)
+          const floorDist = FLOOR_Y / (screenY - horizY + 0.001) * 0.5;
+          const fx = px + rdx * floorDist;
+          const fz = pz + rdz * floorDist;
+          const tx = Math.floor(fx / TILE), tz = Math.floor(fz / TILE);
+
+          let groundColor = [...groundRGB];
+
+          if (tx >= 0 && tx < MAP_W && tz >= 0 && tz < MAP_H) {
+            const tileType = map[tz * MAP_W + tx];
+            const tileDef = TERRAIN_MAP[tileType];
+            const tileRGB = tileDef ? this.hexRGB(tileDef.ground) : groundRGB;
+            // Texture: checkerboard variation
+            const checker = ((tx ^ tz) & 1) === 0;
+            groundColor = [
+              tileRGB[0] + (checker ? 8 : -8) | 0,
+              tileRGB[1] + (checker ? 5 : -5) | 0,
+              tileRGB[2] + (checker ? 3 : -3) | 0,
+            ];
+            // Row variation for plowed field
+            if (tileType === 4 && (tz & 3) < 1) {
+              groundColor[0] = groundColor[0] + 12 | 0;
+              groundColor[1] = groundColor[1] + 8 | 0;
+            }
+          }
+
+          // Fog
+          const fogT = Math.min(1, floorDist / MAX_DIST);
+          const fogged = this.mix(groundColor, fogRGB, fogT * fogT * 0.85);
+          r = fogged[0] * lightR | 0; g = fogged[1] * lightG | 0; b = fogged[2] * lightB | 0;
+        }
+
+        // Write pixel
+        const idx = (row * RW + col) * 4;
+        data[idx] = Math.min(255, Math.max(0, r));
+        data[idx+1] = Math.min(255, Math.max(0, g));
+        data[idx+2] = Math.min(255, Math.max(0, b));
+        data[idx+3] = 255;
+      }
+    }
+
+    this.oc.putImageData(imgData, 0, 0);
+
+    // Scale up to full canvas
+    this.ctx.imageSmoothingEnabled = false;
+    this.ctx.drawImage(this.offscreen, 0, 0, this.W, this.H);
+
+    // Draw artifact glints (billboarded sprites)
+    this._drawGlints(state);
+
+    // Draw wildlife sprites
+    this._drawWildlife(state);
+
+    // Vignette
+    const vig = this.ctx.createRadialGradient(this.W/2, this.H/2, this.H*0.2, this.W/2, this.H/2, this.H*0.85);
+    vig.addColorStop(0, 'transparent');
+    vig.addColorStop(1, 'rgba(8,6,4,0.55)');
+    this.ctx.fillStyle = vig;
+    this.ctx.fillRect(0, 0, this.W, this.H);
+
+    // Focus mode vignette
+    if (focusMode) {
+      const fvig = this.ctx.createRadialGradient(this.W/2, this.H/2, this.H*0.15, this.W/2, this.H/2, this.H*0.5);
+      fvig.addColorStop(0, 'transparent');
+      fvig.addColorStop(1, 'rgba(8,6,4,0.7)');
+      this.ctx.fillStyle = fvig;
+      this.ctx.fillRect(0, 0, this.W, this.H);
+    }
+
+    // Atmospheric haze near horizon
+    const hazeGrad = this.ctx.createLinearGradient(0, this.H*0.42, 0, this.H*0.52);
+    hazeGrad.addColorStop(0, 'transparent');
+    hazeGrad.addColorStop(0.5, `rgba(${fogRGB[0]},${fogRGB[1]},${fogRGB[2]},0.25)`);
+    hazeGrad.addColorStop(1, 'transparent');
+    this.ctx.fillStyle = hazeGrad;
+    this.ctx.fillRect(0, 0, this.W, this.H);
+
+    // Draw hand prop
+    this._drawHand(state);
+  }
+
+  _drawGlints(state) {
+    const { px, pz, angle, artifacts, env } = state;
+    const sunBonus = env.sun === 'sun_low' ? 1.6 : env.sun === 'sun_mid' ? 1.0 : 0.5;
+    const t = Date.now();
+
+    for (const art of artifacts) {
+      if (art.cataloged) continue;
+      const dx = art.wx - px;
+      const dz = art.wz - pz;
+      const dist = Math.sqrt(dx*dx + dz*dz);
+      if (dist > 18 || dist < 0.5) continue;
+
+      // Check if in front
+      const relAngle = Math.atan2(dx, dz) - angle;
+      const normAngle = ((relAngle + Math.PI*3) % (Math.PI*2)) - Math.PI;
+      if (Math.abs(normAngle) > 0.85) continue;
+
+      // Project to screen
+      const screenX = (0.5 + normAngle / (0.75 * 2)) * this.W;
+      const screenY = this.H * 0.48 + (this.H * 0.15 / (dist * 0.4 + 0.1));
+
+      if (screenX < -20 || screenX > this.W + 20) continue;
+      if (screenY > this.H * 0.9 || screenY < this.H * 0.3) continue;
+
+      const pulse = 0.5 + 0.5 * Math.sin(t / 600 + art.wx);
+      const baseSize = Math.max(4, Math.min(20, 60 / (dist + 1))) * sunBonus;
+      const size = baseSize * (0.85 + 0.15 * pulse);
+
+      // Glow
+      const glintRGB = this.hexRGB(art.glintColor);
+      const grad = this.ctx.createRadialGradient(screenX, screenY, 0, screenX, screenY, size * 2.5);
+      grad.addColorStop(0, `rgba(${glintRGB[0]},${glintRGB[1]},${glintRGB[2]},${0.7 * sunBonus * pulse})`);
+      grad.addColorStop(0.4, `rgba(${glintRGB[0]},${glintRGB[1]},${glintRGB[2]},${0.2 * sunBonus})`);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      this.ctx.fillStyle = grad;
+      this.ctx.beginPath();
+      this.ctx.arc(screenX, screenY, size * 2.5, 0, Math.PI*2);
+      this.ctx.fill();
+
+      // Core
+      this.ctx.fillStyle = `rgba(${glintRGB[0]},${glintRGB[1]},${glintRGB[2]},${0.9 * sunBonus})`;
+      this.ctx.shadowColor = art.glintColor;
+      this.ctx.shadowBlur = 8;
+      this.ctx.beginPath();
+      this.ctx.arc(screenX, screenY, size * 0.5, 0, Math.PI*2);
+      this.ctx.fill();
+      this.ctx.shadowBlur = 0;
+
+      // If close enough, show artifact icon
+      if (dist < 4) {
+        this.ctx.font = `${Math.max(12, 28/dist)|0}px serif`;
+        this.ctx.textAlign = 'center';
+        this.ctx.textBaseline = 'middle';
+        this.ctx.globalAlpha = Math.min(1, (4 - dist) / 2);
+        this.ctx.fillText(art.icon, screenX, screenY - size - 4);
+        this.ctx.globalAlpha = 1;
+      }
+    }
+    this.ctx.textAlign = 'left';
+    this.ctx.textBaseline = 'alphabetic';
+  }
+
+  _drawWildlife(state) {
+    const { px, pz, angle, wildlife } = state;
+    if (!wildlife?.active) return;
+    const w = wildlife.active;
+    if (!w.wx) return;
+    const dx = w.wx - px, dz = w.wz - pz;
+    const dist = Math.sqrt(dx*dx + dz*dz);
+    if (dist > 25 || dist < 1) return;
+    const relAngle = Math.atan2(dx, dz) - angle;
+    const normAngle = ((relAngle + Math.PI*3) % (Math.PI*2)) - Math.PI;
+    if (Math.abs(normAngle) > 0.8) return;
+    const screenX = (0.5 + normAngle / (0.75*2)) * this.W;
+    const screenY = this.H * 0.46;
+    const size = Math.max(16, 80 / (dist + 1));
+    this.ctx.font = `${size}px serif`;
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    this.ctx.globalAlpha = Math.min(0.9, 2 / dist);
+    this.ctx.fillText(w.icon, screenX, screenY);
+    this.ctx.globalAlpha = 1;
+    this.ctx.textAlign = 'left';
+    this.ctx.textBaseline = 'alphabetic';
+  }
+
+  _drawHand(state) {
+    const hc = document.getElementById('hand-canvas');
+    if (!hc || hc.style.display === 'none') return;
+    const hctx = hc.getContext('2d');
+    const W = hc.width, H = hc.height;
+    const t = Date.now() / 1000;
+    hctx.clearRect(0, 0, W, H);
+
+    // Bob based on movement
+    const bob = state.moving ? Math.sin(t * 4) * 5 : Math.sin(t * 1.5) * 2;
+
+    // Hand
+    hctx.save();
+    hctx.translate(0, bob);
+    // Sleeve
+    hctx.fillStyle = '#6a8060';
+    hctx.beginPath();
+    hctx.moveTo(60, H); hctx.lineTo(90, H*0.5); hctx.lineTo(180, H*0.5); hctx.lineTo(220, H); hctx.closePath();
+    hctx.fill();
+    // Hand skin
+    hctx.fillStyle = '#c8a888';
+    hctx.beginPath();
+    hctx.moveTo(80, H); hctx.lineTo(100, H*0.45); hctx.lineTo(190, H*0.45); hctx.lineTo(210, H); hctx.closePath();
+    hctx.fill();
+    // Glove fingers
+    hctx.fillStyle = '#b09070';
+    for (let i = 0; i < 4; i++) {
+      hctx.fillRect(95 + i*22, H*0.36, 16, H*0.12);
+    }
+    // Hand lens
+    const lensX = 155, lensY = H*0.32;
+    hctx.strokeStyle = '#8a6840';
+    hctx.lineWidth = 6;
+    hctx.beginPath();
+    hctx.arc(lensX, lensY, 30, 0, Math.PI*2);
+    hctx.stroke();
+    // Lens glass
+    const lg = hctx.createRadialGradient(lensX-8, lensY-8, 0, lensX, lensY, 30);
+    lg.addColorStop(0, 'rgba(120,160,180,0.45)');
+    lg.addColorStop(0.5, 'rgba(60,100,120,0.25)');
+    lg.addColorStop(1, 'rgba(20,50,70,0.5)');
+    hctx.fillStyle = lg;
+    hctx.beginPath();
+    hctx.arc(lensX, lensY, 28, 0, Math.PI*2);
+    hctx.fill();
+    // Lens highlight
+    hctx.fillStyle = 'rgba(255,255,255,0.35)';
+    hctx.beginPath();
+    hctx.ellipse(lensX-10, lensY-10, 8, 5, -0.5, 0, Math.PI*2);
+    hctx.fill();
+    // Handle
+    hctx.strokeStyle = '#6a4820';
+    hctx.lineWidth = 8;
+    hctx.lineCap = 'round';
+    hctx.beginPath();
+    hctx.moveTo(lensX+22, lensY+22);
+    hctx.lineTo(lensX+50, lensY+55);
+    hctx.stroke();
+
+    hctx.restore();
+
+    // Focus mode magnification ring
+    if (state.focusMode) {
+      hctx.strokeStyle = 'rgba(232,184,122,0.5)';
+      hctx.lineWidth = 2;
+      hctx.setLineDash([4, 4]);
+      hctx.beginPath();
+      hctx.arc(lensX, lensY + bob, 34, 0, Math.PI*2);
+      hctx.stroke();
+      hctx.setLineDash([]);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// ENVIRONMENT
+// ═══════════════════════════════════════════════════════════════════════
+class Env {
+  constructor(seed) {
+    const rng = new RNG(seed + 42);
+    this.time = 7 * 60 + 22;
+    const wx = [{l:'Clear',m:'dry'},{l:'After Rain',m:'wet'},{l:'Overcast',m:'dry'},{l:'Foggy Morning',m:'wet'}];
+    this.wx = rng.pick(wx);
+  }
+  tick(dt = 0.4) { this.time = (this.time + dt) % (24*60); }
+  get hour() { return Math.floor(this.time / 60); }
+  get timeStr() {
+    const h = this.hour % 12 || 12, m = String(Math.floor(this.time % 60)).padStart(2,'0');
+    return `${h}:${m} ${this.hour < 12 ? 'AM' : 'PM'}`;
+  }
+  get sun() {
+    const h = this.hour;
+    return h < 9 || h >= 17 ? 'sun_low' : h < 11 || h >= 15 ? 'sun_mid' : 'sun_high';
+  }
+  get sunLabel() {
+    return {sun_low:'Low Angle Light — Edge Shine', sun_mid:'Good Working Light', sun_high:'Harsh Midday Glare'}[this.sun];
+  }
+  get lightQ() { return {sun_low:'gr', sun_mid:'go', sun_high:'po'}[this.sun]; }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// CATALOG
+// ═══════════════════════════════════════════════════════════════════════
+class Catalog {
+  constructor() { this.entries = []; this.n = 1; this.start = new Date(); }
+  nextId() {
+    const d = new Date().toISOString().slice(0,10).replace(/-/g,'');
+    return `NOAH-${d}-${String(this.n++).padStart(4,'0')}`;
+  }
+  add(form, art) {
+    const e = {
+      find_id: this.nextId(), timestamp: new Date().toISOString(),
+      typology: form.typ, cultural_attribution: form.cul, grid_cell: form.grid,
+      material: { type: form.mat, condition: form.con, patina: form.pat, cortex_pct: +form.cor },
+      measurements_mm: { length: +form.len, width: +form.wid, thickness: +form.thk },
+      gps: { lat: +form.lat, lon: +form.lon },
+      documentation: { photographed: form.pho, site: form.site, field_notes: form.notes },
+      _art: art
+    };
+    e.curator_review = this.review(e);
+    this.entries.push(e);
+    return e;
+  }
+  review(e) {
+    const fb = []; let sc = 0;
+    if (e.gps?.lat) { fb.push('✓ GPS coordinates recorded.'); sc += 25; } else fb.push('⚠ GPS coordinates missing — provenience data is critical.');
+    if (e.measurements_mm?.length && e.measurements_mm?.width) { fb.push('✓ Metric measurements recorded.'); sc += 20; } else fb.push('⚠ Complete measurements (L × W × T) are essential.');
+    if (e.documentation?.photographed === 'Yes — with scale') { fb.push('✓ Photograph with scale recorded.'); sc += 20; }
+    else if (e.documentation?.photographed?.startsWith('Yes')) { fb.push('⚠ Photo without scale — always include a metric scale bar.'); sc += 8; }
+    else fb.push('⚠ No photograph recorded.');
+    const notes = e.documentation?.field_notes || '';
+    if (notes.length > 30) { fb.push('✓ Field notes recorded.'); sc += 15; } else fb.push('⚠ Field notes sparse — describe matrix, context, detection cue.');
+    if (e.typology) { fb.push(`✓ Typology: "${e.typology}"`); sc += 10; }
+    if (e.material?.type !== 'Unknown chert') sc += 5;
+    if (e.material?.patina) sc += 5;
+    fb.push('✓ Artifact left in place. Ethical survey protocol maintained.');
+    return { score: sc, feedback: fb };
+  }
+  exportJSON() {
+    return JSON.stringify({
+      schema_version: '1.0', catalog: 'NOAH Field Survey Catalog',
+      session_start: this.start.toISOString(), total_entries: this.entries.length,
+      entries: this.entries.map(e => ({
+        find_id: e.find_id, timestamp: e.timestamp,
+        gps: e.gps, grid_cell: e.grid_cell, typology: e.typology,
+        material: e.material, measurements_mm: e.measurements_mm,
+        documentation: e.documentation,
+        ethics_flags: { left_in_place: true },
+        review: e.curator_review
+      }))
+    }, null, 2);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════════════════════════════════════
+const G = {
+  screen: 'load',
+  // Player
+  px: 32*TILE, pz: 40*TILE,
+  angle: 0,   // Looking direction (radians, from +Z axis)
+  velX: 0, velZ: 0,
+  moving: false, focusMode: false,
+  // World
+  map: null, heights: null, artifacts: [],
+  env: null, catalog: null,
+  // Input
+  keys: new Set(), mx: 0, my: 0,
+  pointerLocked: false,
+  // UI
+  nearArtifact: null, activeArt: null,
+  prevScreen: 'game',
+  catCount: 0, frameId: null,
+  // Wildlife
+  wildlife: { active: null, timer: 0, cooldown: 120 },
+  wlTimeout: null,
+  // Skills
+  skills: { survey: 0.12, id: 0, geology: 0 },
+  // Renderer
+  renderer: null,
+  seed: Date.now(),
+};
+
+// ═══════════════════════════════════════════════════════════════════════
+// SCREEN MANAGEMENT
+// ═══════════════════════════════════════════════════════════════════════
+function go(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  const el = document.getElementById('s-' + name);
+  if (el) el.classList.add('on');
+  G.screen = name;
+
+  const inGame = name === 'game';
+  document.getElementById('hud').style.display = inGame ? 'block' : 'none';
+  document.getElementById('xhair').style.display = inGame ? 'block' : 'none';
+  document.getElementById('hand-canvas').style.display = inGame ? 'block' : 'none';
+
+  if (name === 'menu') startMenuBg();
+  if (name === 'game') {
+    if (!G.map) initWorld();
+    startGameLoop();
+    if (!G.pointerLocked) {
+      go('lock');
+      document.getElementById('hud').style.display = 'none';
+      document.getElementById('xhair').style.display = 'none';
+      document.getElementById('hand-canvas').style.display = 'none';
+    }
+  }
+  if (name === 'catview') renderCatView();
+}
+
+function goBack() {
+  if (G.screen === 'find') go('game');
+  else if (G.screen === 'catalog') go('find');
+  else if (G.screen === 'result') go('game');
+  else if (G.screen === 'notebook') go('game');
+  else go('menu');
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// WORLD INIT
+// ═══════════════════════════════════════════════════════════════════════
+function initWorld() {
+  const { map, heights, artifacts } = generateWorld(G.seed);
+  G.map = map; G.heights = heights; G.artifacts = artifacts;
+  G.env = new Env(G.seed);
+  G.catalog = new Catalog();
+  // Start near river gravel bar
+  G.px = 33 * TILE; G.pz = 36 * TILE;
+  G.angle = -0.5;
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// MENU BACKGROUND
+// ═══════════════════════════════════════════════════════════════════════
+let menuRaf = null;
+function startMenuBg() {
+  cancelAnimationFrame(menuRaf);
+  const mc = document.getElementById('mbg-canvas');
+  if (!mc) return;
+  mc.width = mc.offsetWidth; mc.height = mc.offsetHeight;
+  const ctx = mc.getContext('2d'), W = mc.width, H = mc.height;
+  let t = 0;
+  const stars = Array.from({length:70}, () => ({x:Math.random()*W, y:Math.random()*H*.45, r:Math.random()*1.2+.2, a:Math.random()*.7+.3}));
+  const riverY = H * 0.66;
+  const trees = Array.from({length:28}, (_,i) => ({x:(i/27)*W, h:44+Math.sin(i*.65)*22+Math.sin(i*1.9)*12}));
+  function frame() {
+    t += .004; ctx.clearRect(0,0,W,H);
+    const sky = ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,'#060410'); sky.addColorStop(.45,'#180d08'); sky.addColorStop(.8,'#38200f'); sky.addColorStop(1,'#5a3818');
+    ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+    for (const s of stars) { ctx.globalAlpha=s.a*(.5+.5*Math.sin(t*.7+s.x)); ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill(); }
+    ctx.globalAlpha=1;
+    const hg=ctx.createRadialGradient(W*.5,riverY,0,W*.5,riverY,W*.52);
+    hg.addColorStop(0,'rgba(196,100,30,.32)'); hg.addColorStop(.5,'rgba(120,50,15,.12)'); hg.addColorStop(1,'transparent');
+    ctx.fillStyle=hg; ctx.fillRect(0,0,W,H);
+    ctx.globalAlpha=.55;
+    const rv=ctx.createLinearGradient(0,riverY,0,riverY+55);
+    rv.addColorStop(0,'rgba(74,114,140,.85)'); rv.addColorStop(1,'rgba(40,70,90,.4)');
+    ctx.fillStyle=rv; ctx.beginPath(); ctx.moveTo(0,riverY);
+    for(let x=0;x<=W;x+=8) ctx.lineTo(x,riverY+Math.sin(x*.012+t)*7+Math.sin(x*.03-t*1.5)*3);
+    ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha=1;
+    ctx.fillStyle='#0a0806'; ctx.beginPath(); ctx.moveTo(0,H);
+    ctx.lineTo(0,riverY-trees[0].h);
+    for(const p of trees) { const j=Math.sin(t*.25+p.x*.018)*2; ctx.lineTo(p.x,riverY-p.h+j); }
+    ctx.lineTo(W,riverY-trees[trees.length-1].h); ctx.lineTo(W,H); ctx.closePath(); ctx.fill();
+    menuRaf = requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// GAME LOOP
+// ═══════════════════════════════════════════════════════════════════════
+function startGameLoop() {
+  cancelAnimationFrame(G.frameId);
+
+  const canvas = document.getElementById('world');
+  if (!G.renderer) {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    G.renderer = new Renderer(canvas);
+  }
+
+  function loop() {
+    if (G.screen !== 'game' && G.screen !== 'lock') { G.frameId = requestAnimationFrame(loop); return; }
+    if (G.screen === 'game') {
+      updateMovement();
+      G.env.tick(0.3);
+      updateWildlife();
+      checkNearArtifact();
+      updateHUD();
+    }
+    G.renderer.render({
+      px: G.px, pz: G.pz, angle: G.angle,
+      map: G.map, heights: G.heights, artifacts: G.artifacts,
+      env: G.env, focusMode: G.focusMode, moving: G.moving,
+      wildlife: G.wildlife,
+    });
+    G.frameId = requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// MOVEMENT
+// ═══════════════════════════════════════════════════════════════════════
+function updateMovement() {
+  if (!G.pointerLocked) return;
+  const speed = G.focusMode ? 0.03 : 0.07;
+  const fwd = G.keys.has('w') || G.keys.has('W') || G.keys.has('ArrowUp');
+  const back = G.keys.has('s') || G.keys.has('S') || G.keys.has('ArrowDown');
+  const left = G.keys.has('a') || G.keys.has('A') || G.keys.has('ArrowLeft');
+  const right = G.keys.has('d') || G.keys.has('D') || G.keys.has('ArrowRight');
+
+  G.moving = fwd || back || left || right;
+  let dx = 0, dz = 0;
+  if (fwd)  { dx += Math.sin(G.angle) * speed; dz += Math.cos(G.angle) * speed; }
+  if (back) { dx -= Math.sin(G.angle) * speed; dz -= Math.cos(G.angle) * speed; }
+  if (left) { dx += Math.sin(G.angle - Math.PI/2) * speed; dz += Math.cos(G.angle - Math.PI/2) * speed; }
+  if (right){ dx += Math.sin(G.angle + Math.PI/2) * speed; dz += Math.cos(G.angle + Math.PI/2) * speed; }
+
+  const nx = G.px + dx, nz = G.pz + dz;
+  const tx = Math.floor(nx/TILE), tz = Math.floor(nz/TILE);
+  if (tx >= 0 && tx < MAP_W && tz >= 0 && tz < MAP_H) {
+    G.px = nx; G.pz = nz;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// NEAR-ARTIFACT DETECTION
+// ═══════════════════════════════════════════════════════════════════════
+function checkNearArtifact() {
+  const MAX_DETECT = G.focusMode ? 3.5 : 5.0;
+  const sunBonus = G.env.sun === 'sun_low' ? 1.5 : G.env.sun === 'sun_mid' ? 1.0 : 0.6;
+  const skillBonus = G.skills.survey;
+
+  let closest = null, closestDist = Infinity;
+  for (const art of G.artifacts) {
+    if (art.cataloged) continue;
+    const dx = art.wx - G.px, dz = art.wz - G.pz;
+    const dist = Math.sqrt(dx*dx + dz*dz);
+    const detectRange = MAX_DETECT * sunBonus * (0.7 + skillBonus * 0.3);
+    if (dist < detectRange && dist < closestDist) {
+      closest = art; closestDist = dist;
+    }
+  }
+
+  G.nearArtifact = closest;
+  const prompt = document.getElementById('inv-prompt');
+  if (prompt) prompt.style.display = closest ? 'block' : 'none';
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// WILDLIFE
+// ═══════════════════════════════════════════════════════════════════════
+function updateWildlife() {
+  G.wildlife.cooldown--;
+  if (G.wildlife.active) {
+    G.wildlife.timer--;
+    if (G.wildlife.timer <= 0) G.wildlife.active = null;
+    return;
+  }
+  if (G.wildlife.cooldown > 0) return;
+
+  const rng = new RNG(Date.now());
+  if (!rng.bool(0.008)) return;
+
+  const tx = Math.floor(G.px/TILE), tz = Math.floor(G.pz/TILE);
+  const tileType = G.map?.[tz*MAP_W+tx] ?? 0;
+  const candidates = WILDLIFE_DATA.filter(w => w.terrains.includes(tileType));
+  if (!candidates.length) return;
+
+  const enc = candidates[Math.floor(rng.next()*candidates.length)];
+  // Spawn ahead and to the side
+  const spawnAngle = G.angle + rng.r(-0.8, 0.8);
+  const spawnDist = rng.r(6, 14);
+  enc.wx = G.px + Math.sin(spawnAngle) * spawnDist;
+  enc.wz = G.pz + Math.cos(spawnAngle) * spawnDist;
+
+  G.wildlife.active = enc;
+  G.wildlife.timer = 400;
+  G.wildlife.cooldown = 300 + rng.r(0, 400)|0;
+
+  // Show ticker
+  const wlt = document.getElementById('wlt');
+  document.getElementById('wl-ic').textContent = enc.icon;
+  document.getElementById('wl-tx').innerHTML = `<strong>${enc.name}</strong>${enc.desc}`;
+  wlt.classList.add('on');
+  clearTimeout(G.wlTimeout);
+  G.wlTimeout = setTimeout(() => wlt.classList.remove('on'), 6000);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// HUD UPDATE
+// ═══════════════════════════════════════════════════════════════════════
+function updateHUD() {
+  const col = Math.floor(G.px/TILE), row = Math.floor(G.pz/TILE);
+  setText('h-gps', `${(36.72+row*.001).toFixed(4)}°N  ${(97.09-col*.001).toFixed(4)}°W`);
+  setText('h-time', G.env.timeStr);
+  setText('h-grid', `${String.fromCharCode(65+Math.min(col,25))}-${String(row+1).padStart(2,'0')}`);
+
+  const lq = G.env.lightQ;
+  setAttr('cs-l', 'class', `cs-dot ${lq}`);
+  setText('cs-lt', G.env.sunLabel);
+  setAttr('cs-s', 'class', `cs-dot ${G.env.wx.m==='wet'?'go':''}`);
+  setText('cs-st', G.env.wx.l);
+
+  // Compass
+  const deg = ((G.angle * 180 / Math.PI) % 360 + 360) % 360;
+  const dirs = ['N','NE','E','SE','S','SW','W','NW'];
+  const dir = dirs[Math.round(deg / 45) % 8];
+  setText('h-bearing', `${dir} ${Math.round(deg)}°`);
+
+  // Focus mode indicator
+  document.getElementById('tool-lens').classList.toggle('act', G.focusMode);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// INVESTIGATION
+// ═══════════════════════════════════════════════════════════════════════
+function openFind() {
+  const art = G.nearArtifact;
+  if (!art) return;
+  G.activeArt = art;
+
+  // Release pointer lock temporarily
+  if (document.exitPointerLock) document.exitPointerLock();
+
+  const tt = TERRAIN_MAP[G.map[Math.floor(G.pz/TILE)*MAP_W + Math.floor(G.px/TILE)] || 0] || TERRAIN_MAP[0];
+  setText('fc-icon', art.icon);
+  setText('fc-title', art.label);
+  setText('fc-terrain', tt.label);
+  setText('fc-period', art.period ? `${art.period} · ${art.mat}` : `Non-diagnostic · ${art.mat}`);
+
+  // Meta grid
+  const sunCue = {sun_low:'Edge shine — low angle light',sun_mid:'Color contrast',sun_high:'Pattern break'}[G.env.sun];
+  document.getElementById('fc-meta').innerHTML = [
+    ['Material', art.mat],
+    ['Size', `~${Math.round(art.length)} × ${Math.round(art.width)}mm`],
+    ['Patina', art.patina],
+    ['Cortex', `${art.cortex}%`],
+    ['Condition', art.condition],
+    ['Detection cue', sunCue],
+  ].map(([k,v]) => `<div class="fc-meta-item"><div class="fc-meta-label">${k}</div><div class="fc-meta-val">${v}</div></div>`).join('');
+
+  // Diagnostics
+  document.getElementById('fc-diag-list').innerHTML = art.diag.map(d =>
+    `<div class="fc-diag-item">${d}</div>`
+  ).join('');
+
+  // ID suggestions
+  const def = ARTIFACT_TYPES.find(t => t.id === art.typeId);
+  const skillLevel = G.skills.id;
+  const baseConf = def ? def.conf * (0.55 + skillLevel*0.45) : 0.5;
+  const alts = ARTIFACT_TYPES.filter(t => t.id !== art.typeId && t.cat === (def?.cat) && t.rarity > 0.05).slice(0,2);
+  const rows = [
+    {type: art.label, conf: Math.min(0.96, baseConf), reason: def?.diag?.[0] || 'Morphology consistent.', ok: true},
+    ...alts.map(a => ({type: a.label, conf: Math.min(0.45, (1-baseConf)*a.rarity*3), reason:'Size and material consistent.', ok:false}))
+  ].sort((a,b)=>b.conf-a.conf).slice(0,3);
+  document.getElementById('id-rows').innerHTML = rows.map(r =>
+    `<div class="id-row"><span class="id-pct${r.conf<0.3?' dim':''}">${Math.round(r.conf*100)}%</span><div><div class="id-type">${r.type}</div><div class="id-reason">${r.reason}</div></div></div>`
+  ).join('');
+
+  go('find');
+  gainSkill('survey', 0.01);
+}
+
+function openCatalogForm() {
+  const art = G.activeArt;
+  if (!art) return;
+  const col = Math.floor(G.px/TILE), row = Math.floor(G.pz/TILE);
+  setValue('ci', 'Auto-assigned on submit');
+  setValue('cdt', new Date().toLocaleString());
+  setValue('clat', (36.72+row*.001).toFixed(4));
+  setValue('clon', (-(97.09-col*.001)).toFixed(4));
+  setValue('cgr', `${String.fromCharCode(65+Math.min(col,25))}-${String(row+1).padStart(2,'0')}`);
+  setValue('clen', art.length);
+  setValue('cwid', art.width);
+  setValue('cthk', art.thickness);
+  setValue('ccor', art.cortex);
+  setValue('cmat', art.mat);
+  setValue('cpat', art.patina);
+  setValue('ccon', art.condition);
+  go('catalog');
+}
+
+function submitCatalog() {
+  const v = id => document.getElementById(id)?.value || '';
+  const entry = G.catalog.add({
+    lat:v('clat'), lon:v('clon'), grid:v('cgr'), typ:v('ctyp'), mat:v('cmat'),
+    con:v('ccon'), pat:v('cpat'), cor:v('ccor'), len:v('clen'), wid:v('cwid'),
+    thk:v('cthk'), site:v('csite'), notes:v('cnotes'), cul:v('ccul'), pho:v('cpho')
+  }, G.activeArt);
+
+  if (G.activeArt) G.activeArt.cataloged = true;
+  G.catCount++;
+  gainSkill('id', 0.04); gainSkill('survey', 0.01);
+
+  // Show result
+  const sc = entry.curator_review.score;
+  document.getElementById('res-score').innerHTML = `${sc}<small>/ 100</small>`;
+  document.getElementById('res-fb').innerHTML = entry.curator_review.feedback
+    .map(f => `<div class="res-line">${f}</div>`).join('');
+  go('result');
+
+  // Check for ethics trigger
+  if (G.catCount > 0 && G.catCount % 3 === 0) {
+    const eth = ETHICS_EVENTS[G.catCount % ETHICS_EVENTS.length];
+    showEthics(eth.title, eth.body);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// SKILLS
+// ═══════════════════════════════════════════════════════════════════════
+function gainSkill(skill, amt) {
+  G.skills[skill] = Math.min(1, (G.skills[skill] || 0) + amt);
+  const el = document.getElementById(`sk-${skill}`);
+  if (el) el.style.width = (G.skills[skill] * 100) + '%';
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// ETHICS TOAST
+// ═══════════════════════════════════════════════════════════════════════
+let ethicsTimer;
+function showEthics(title, body) {
+  setText('et-title', title);
+  setText('et-body', body);
+  const toast = document.getElementById('ethics-toast');
+  toast.classList.add('on');
+  clearTimeout(ethicsTimer);
+  ethicsTimer = setTimeout(() => toast.classList.remove('on'), 8000);
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// CATALOG VIEW
+// ═══════════════════════════════════════════════════════════════════════
+function renderCatView() {
+  const list = document.getElementById('cat-list');
+  const empty = document.getElementById('cat-empty');
+  const entries = G.catalog?.entries || [];
+  if (!entries.length) { list.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  list.innerHTML = entries.map(e => `
+    <div class="ce">
+      <div class="ce-id">${e.find_id}</div>
+      <div><div class="ce-type">${e.typology || 'Unidentified'}</div>
+      <div class="ce-meta">${e.grid_cell||'—'} · ${e.material?.type||'—'} · ${e.measurements_mm?.length||'?'}mm<br>${e.cultural_attribution||'—'}</div></div>
+      ${e.curator_review ? `<div class="ce-sc">${e.curator_review.score}<small>/ 100</small></div>` : '<div></div>'}
+    </div>`).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// INPUT & POINTER LOCK
+// ═══════════════════════════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  G.keys.add(e.key);
+  if (G.screen !== 'game') return;
+  if (e.key === 'e' || e.key === 'E') openFind();
+  if (e.key === 'n' || e.key === 'N') go('notebook');
+  if (e.key === 'c' || e.key === 'C') go('catview');
+  if (e.key === 'f' || e.key === 'F') { G.focusMode = !G.focusMode; }
+  if (e.key === 'Escape') {
+    if (document.exitPointerLock) document.exitPointerLock();
+  }
+});
+document.addEventListener('keyup', e => G.keys.delete(e.key));
+
+document.addEventListener('mousemove', e => {
+  if (!G.pointerLocked || G.screen !== 'game') return;
+  const sensitivity = G.focusMode ? 0.0015 : 0.003;
+  G.angle += e.movementX * sensitivity;
+});
+
+document.addEventListener('pointerlockchange', () => {
+  G.pointerLocked = !!document.pointerLockElement;
+  if (G.pointerLocked && G.screen === 'lock') {
+    go('game');
+  }
+  if (!G.pointerLocked && G.screen === 'game') {
+    go('lock');
+  }
+});
+
+document.addEventListener('pointerlockerror', () => {
+  console.warn('Pointer lock failed');
+});
+
+function requestLock() {
+  document.getElementById('world').requestPointerLock();
+}
+
+document.getElementById('lock-btn').addEventListener('click', requestLock);
+document.getElementById('world').addEventListener('click', () => {
+  if (G.screen === 'game' && !G.pointerLocked) requestLock();
+  if (G.screen === 'lock') requestLock();
+});
+
+// Tool tray clicks
+document.getElementById('tools').addEventListener('click', e => {
+  const tool = e.target.closest('[data-tool]');
+  if (!tool) return;
+  const name = tool.dataset.tool;
+  if (name === 'notebook') { go('notebook'); return; }
+  if (name === 'lens') { G.focusMode = !G.focusMode; return; }
+  document.querySelectorAll('.tool').forEach(t => t.classList.remove('act'));
+  tool.classList.add('act');
+});
+
+// Global action buttons
+document.addEventListener('click', e => {
+  const goBtn = e.target.closest('[data-go]');
+  if (goBtn) { go(goBtn.dataset.go); return; }
+  const backBtn = e.target.closest('[data-go-back]');
+  if (backBtn) { goBack(); return; }
+});
+
+document.getElementById('btn-catalog-open').addEventListener('click', openCatalogForm);
+document.getElementById('btn-photo').addEventListener('click', () => { gainSkill('survey', 0.008); });
+document.getElementById('btn-submit').addEventListener('click', submitCatalog);
+document.getElementById('btn-save-nb').addEventListener('click', () => { gainSkill('survey', 0.005); goBack(); });
+document.getElementById('btn-continue').addEventListener('click', () => { go('game'); setTimeout(requestLock, 100); });
+document.getElementById('btn-export').addEventListener('click', () => {
+  if (!G.catalog) return;
+  const blob = new Blob([G.catalog.exportJSON()], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `noah-catalog-${new Date().toISOString().slice(0,10)}.json`; a.click();
+});
+
+// Window resize
+window.addEventListener('resize', () => {
+  if (G.renderer) G.renderer.resize();
+  const mc = document.getElementById('mbg-canvas');
+  if (mc && G.screen === 'menu') { mc.width = mc.offsetWidth; mc.height = mc.offsetHeight; }
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════════════
+const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+const setAttr = (id, a, v) => { const el = document.getElementById(id); if (el) el.setAttribute(a, v); };
+const setValue = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+
+// ═══════════════════════════════════════════════════════════════════════
+// LOADING SEQUENCE
+// ═══════════════════════════════════════════════════════════════════════
+(function load() {
+  const bar = document.getElementById('ld-bar');
+  const stat = document.getElementById('ld-stat');
+  const steps = [
+    [8,  'Positioning Kaw Lake…'],
+    [20, 'Carving Arkansas River meanders…'],
+    [36, 'Generating 64×64 terrain map…'],
+    [52, 'Placing Kay County chert sources…'],
+    [66, 'Seeding artifact fields…'],
+    [78, 'Loading typology reference…'],
+    [90, 'Calibrating dawn light…'],
+    [100,'Survey ready — first light is breaking.'],
+  ];
+  let i = 0;
+  function tick() {
+    if (i >= steps.length) { setTimeout(() => go('menu'), 500); return; }
+    const [p, m] = steps[i++];
+    bar.style.width = p + '%';
+    stat.textContent = m;
+    setTimeout(tick, 280 + Math.random()*180);
+  }
+  setTimeout(tick, 500);
+})();
+</script>
+</body>
+</html>
